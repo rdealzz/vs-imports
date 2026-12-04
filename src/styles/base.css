@@ -646,20 +646,20 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
 
 /* =====================================================================
    BRAND BOOK v2: o visual das páginas do brand book
-   Fundo chocolate #240F0A, títulos em assinatura cursiva (#DEBFAF),
-   texto bege quente, champagne #D6B47E nos botões e destaques.
+   Paleta oficial: preto #000000 / grafite #1B1B1B, champagne #D6B47E e branco #F5F5F5.
+   Títulos em assinatura cursiva em champagne; texto em branco.
    Painéis de foto (banners, capa) continuam pretos.
    ===================================================================== */
 :root {
-  --bg: #240F0A; --bg-2: #1C0B07; --surface: #2E1610; --graphite: #2E1610;
-  --ink: #F1E4DC; --ink-2: rgba(241, 228, 220, .7); --ink-3: rgba(241, 228, 220, .45); --line: rgba(222, 191, 175, .14);
-  --cream: #2E1610; --cream-ink: #F1E4DC; --cream-ink-2: rgba(241, 228, 220, .7);
-  --on-night: #F1E4DC; --on-night-2: rgba(241, 228, 220, .7); --line-d: rgba(222, 191, 175, .14);
-  --rose: #DEBFAF;
+  --bg: #000000; --bg-2: #0B0B0B; --surface: #1B1B1B; --graphite: #1B1B1B;
+  --ink: #F5F5F5; --ink-2: rgba(245, 245, 245, .7); --ink-3: rgba(245, 245, 245, .45); --line: rgba(214, 180, 126, .14);
+  --cream: #1B1B1B; --cream-ink: #F5F5F5; --cream-ink-2: rgba(245, 245, 245, .7);
+  --on-night: #F5F5F5; --on-night-2: rgba(245, 245, 245, .7); --line-d: rgba(214, 180, 126, .14);
+  --rose: #D6B47E;
   --script: "Herr Von Muellerhoff", "Mrs Saint Delafield", cursive;
 }
 body { background: var(--bg); color: var(--ink); }
-.site-head.solid { background: rgba(20, 8, 5, .9); }
+.site-head.solid { background: rgba(0, 0, 0, .9); }
 
 /* títulos em assinatura: caixa normal, sem negrito, maiores e com respiro para os laços da letra */
 .display, .slide h2, .welcome h2, .story-copy h2, .shelf-t, .info-head h1, .info-head h1.caps, .pol-head h1, .pol-body h2,
@@ -669,7 +669,7 @@ body { background: var(--bg); color: var(--ink); }
   color: var(--rose) !important; background: none !important; -webkit-text-fill-color: currentColor;
   padding: .08em .12em .16em; overflow: visible;
 }
-.display em, .slide h2 em, .welcome h2 em, .info-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em { color: var(--gold) !important; }
+.display em, .slide h2 em, .welcome h2 em, .info-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em { color: var(--ink) !important; }
 .shelf-t { font-size: clamp(48px, 5vw, 76px) !important; }
 .welcome h2 { font-size: clamp(46px, 5vw, 72px) !important; }
 .story-copy h2 { font-size: clamp(46px, 4.4vw, 68px) !important; }
@@ -686,9 +686,9 @@ body { background: var(--bg); color: var(--ink); }
 /* rótulos pequenos em caixa alta espaçada, como "SEJA O PROTAGONISTA" */
 .eyebrow-g, .slide-kicker, .d2-kicker, .co-steps, .lb-brand { letter-spacing: .32em; }
 
-/* cartões e painéis no chocolate claro */
-.bag-panel, .auth-panel { background: #2E1610; }
-.auth-form input:not([type=checkbox]), .addr-form .lf input, .addr-form .lf select, .ship-calc input { background: #1C0B07; border-color: rgba(222, 191, 175, .2); }
-.chip, .round { background: rgba(241, 228, 220, .06); }
-.pdp-media { background: radial-gradient(ellipse at 45% 38%, #4A2A1E 0%, #2E1610 50%, #1C0B07 100%); }
+/* cartões e painéis em grafite */
+.bag-panel, .auth-panel { background: #1B1B1B; }
+.auth-form input:not([type=checkbox]), .addr-form .lf input, .addr-form .lf select, .ship-calc input { background: #0B0B0B; border-color: rgba(214, 180, 126, .2); }
+.chip, .round { background: rgba(245, 245, 245, .06); }
+.pdp-media { background: radial-gradient(ellipse at 45% 38%, #2A2A2A 0%, #1B1B1B 50%, #0B0B0B 100%); }
 .foot { background: #000; }

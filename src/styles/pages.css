@@ -1,7 +1,7 @@
 /* Páginas institucionais (Quem somos, Perguntas frequentes, Rastreio) no visual da loja */
 .info-main { padding: clamp(40px, 6vw, 80px) 0 20px; background:
   radial-gradient(60% 40% at 85% 0%, rgba(214, 180, 126, .12), transparent 70%),
-  radial-gradient(50% 40% at 0% 100%, rgba(214, 180, 126, .08), transparent 70%), #240F0A; }
+  radial-gradient(50% 40% at 0% 100%, rgba(214, 180, 126, .08), transparent 70%), #000000; }
 .info { max-width: 880px; }
 .info.narrow { max-width: 720px; }
 .info-head { display: grid; justify-items: center; gap: 12px; text-align: center; margin-bottom: clamp(30px, 5vw, 50px); }
@@ -31,7 +31,7 @@
 .about-list li.sep .crown-rule { margin-left: 76px; width: min(420px, calc(100% - 76px)); }
 .info-banner { margin: clamp(36px, 5vw, 56px) 0 0; border-radius: 18px; overflow: hidden; border: 1px solid rgba(232, 207, 163, .22); box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .9); }
 .info-banner img { width: 100%; height: auto; display: block; }
-.info-banner figcaption { padding: 14px 18px; font-size: 14px; color: var(--ink-2); background: #2E1610; }
+.info-banner figcaption { padding: 14px 18px; font-size: 14px; color: var(--ink-2); background: #1B1B1B; }
 .info-banner figcaption a { color: var(--gold-light); }
 .info-cta { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 36px; }
 
@@ -47,14 +47,14 @@
 
 /* rastreio */
 .track { display: grid; gap: 14px; justify-items: center; }
-.track input { width: 100%; min-height: 60px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(232, 207, 163, .45); background: #2E1610; color: var(--ink); font: 700 20px/1 "Montserrat", sans-serif; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+.track input { width: 100%; min-height: 60px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(232, 207, 163, .45); background: #1B1B1B; color: var(--ink); font: 700 20px/1 "Montserrat", sans-serif; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
 .track input::placeholder { color: var(--ink-3); letter-spacing: .06em; font-weight: 500; text-transform: none; }
 .track input:focus { outline: none; border-color: var(--gold-light); box-shadow: 0 0 0 4px rgba(214, 180, 126, .15); }
 .track-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .track-acts .ig-follow { min-height: 52px; padding: 0 24px; margin: 0; cursor: pointer; background: none; font-family: "Montserrat", sans-serif; }
 .track-msg { min-height: 1.4em; margin: 0; color: var(--gold-light); font-size: 14px; }
 .track-more { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 36px; }
-.track-more > div { padding: 22px; border-radius: 16px; background: #2E1610; border: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
+.track-more > div { padding: 22px; border-radius: 16px; background: #1B1B1B; border: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
 .track-more h2 { margin: 0; font-size: 17px; color: var(--ink); }
 .track-more p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
 .track-more .ig-follow { background: none; cursor: pointer; font-family: "Montserrat", sans-serif; }
@@ -69,7 +69,7 @@
 /* Quem somos no layout do brand book: painéis grafite com champagne */
 .bb-t { margin: clamp(48px, 7vw, 80px) 0 26px; text-align: center; font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5vw, 64px); letter-spacing: .02em; line-height: .95; }
 .bb-t em { color: var(--gold); font-style: normal; }
-.bb-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); border-radius: 18px; overflow: hidden; border: 1px solid rgba(214, 180, 126, .22); background: #2E1610; }
+.bb-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); border-radius: 18px; overflow: hidden; border: 1px solid rgba(214, 180, 126, .22); background: #1B1B1B; }
 .bb-art { position: relative; min-height: 340px; display: grid; place-items: center;
   background:
     linear-gradient(90deg, transparent 0 18%, rgba(214, 180, 126, .55) 18% calc(18% + 1px), transparent 0 24%, rgba(214, 180, 126, .3) 24% calc(24% + 1px), transparent 0 71%, rgba(214, 180, 126, .4) 71% calc(71% + 1px), transparent 0),
@@ -83,7 +83,7 @@
 .bb-copy p:not(.eyebrow-g) { margin: 0 0 10px; color: var(--ink-2); font-size: 16.5px; line-height: 1.65; }
 .bb-copy b { color: var(--ink); }
 .bb-mvv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: clamp(48px, 7vw, 72px); }
-.bb-mvv article { padding: 26px 22px; border-radius: 16px; background: #2E1610; border-top: 2px solid var(--gold); }
+.bb-mvv article { padding: 26px 22px; border-radius: 16px; background: #1B1B1B; border-top: 2px solid var(--gold); }
 .bb-mvv h3 { margin: 0 0 8px; font-family: var(--serif); font-weight: 400; font-size: 34px; letter-spacing: .04em; color: var(--gold); }
 .bb-mvv p { margin: 0; color: var(--ink-2); line-height: 1.6; font-size: 15.5px; }
 .bb-persona ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
