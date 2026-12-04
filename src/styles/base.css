@@ -647,7 +647,7 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
 /* =====================================================================
    BRAND BOOK v2: o visual das páginas do brand book
    Paleta oficial: preto #000000 / grafite #1B1B1B, champagne #D6B47E e branco #F5F5F5.
-   Títulos em assinatura cursiva em champagne; texto em branco.
+   Títulos em Bebas Neue (branco, destaque em champagne); texto em Montserrat.
    Painéis de foto (banners, capa) continuam pretos.
    ===================================================================== */
 :root {
@@ -656,32 +656,30 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
   --cream: #1B1B1B; --cream-ink: #F5F5F5; --cream-ink-2: rgba(245, 245, 245, .7);
   --on-night: #F5F5F5; --on-night-2: rgba(245, 245, 245, .7); --line-d: rgba(214, 180, 126, .14);
   --rose: #D6B47E;
-  --script: "Herr Von Muellerhoff", "Mrs Saint Delafield", cursive;
 }
 body { background: var(--bg); color: var(--ink); }
 .site-head.solid { background: rgba(0, 0, 0, .9); }
 
-/* títulos em assinatura: caixa normal, sem negrito, maiores e com respiro para os laços da letra */
+/* tipografia do brand book: Bebas Neue nos títulos e manchetes, Montserrat no texto */
 .display, .slide h2, .welcome h2, .story-copy h2, .shelf-t, .info-head h1, .info-head h1.caps, .pol-head h1, .pol-body h2,
 .bb-t, .bb-copy h2, .bb-mvv h3, .bb-slogan, .foot-vip h2, .brandline p, .bag-panel h2, .auth-panel h2 {
-  font-family: var(--script) !important; font-weight: 400 !important; font-style: normal !important;
-  text-transform: none !important; letter-spacing: 0 !important; line-height: 1.15 !important;
-  color: var(--rose) !important; background: none !important; -webkit-text-fill-color: currentColor;
-  padding: .08em .12em .16em; overflow: visible;
+  font-family: "Bebas Neue", "Montserrat", sans-serif !important; font-weight: 400 !important; font-style: normal !important;
+  text-transform: uppercase !important; letter-spacing: .02em !important; line-height: 1 !important;
+  color: var(--ink) !important; background: none !important; -webkit-text-fill-color: currentColor;
 }
-.display em, .slide h2 em, .welcome h2 em, .info-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em { color: var(--ink) !important; }
-.shelf-t { font-size: clamp(48px, 5vw, 76px) !important; }
-.welcome h2 { font-size: clamp(46px, 5vw, 72px) !important; }
-.story-copy h2 { font-size: clamp(46px, 4.4vw, 68px) !important; }
-.slide h2 { font-size: clamp(54px, 7vw, 108px) !important; }
-.info-head h1, .info-head h1.caps, .pol-head h1 { font-size: clamp(60px, 8vw, 116px) !important; }
-.pol-body h2 { font-size: clamp(44px, 4.6vw, 64px) !important; }
-.bb-t { font-size: clamp(56px, 6.4vw, 92px) !important; }
-.bb-copy h2 { font-size: clamp(48px, 5vw, 72px) !important; }
-.bb-mvv h3 { font-size: 52px !important; color: var(--gold) !important; }
-.bb-slogan { font-size: clamp(48px, 6vw, 84px) !important; }
-.foot-vip h2 { font-size: clamp(44px, 4.4vw, 64px) !important; }
-.bag-panel h2, .auth-panel h2 { font-size: 46px !important; }
+.display em, .slide h2 em, .welcome h2 em, .story-copy h2 em, .shelf-t em, .info-head h1 em, .pol-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em { color: var(--gold) !important; font-style: normal !important; }
+.shelf-t { font-size: clamp(40px, 4vw, 60px) !important; }
+.welcome h2 { font-size: clamp(40px, 4.4vw, 64px) !important; }
+.story-copy h2 { font-size: clamp(40px, 4vw, 60px) !important; }
+.slide h2 { font-size: clamp(52px, 7vw, 104px) !important; }
+.info-head h1, .info-head h1.caps, .pol-head h1 { font-size: clamp(52px, 7vw, 100px) !important; }
+.pol-body h2 { font-size: clamp(32px, 3.4vw, 46px) !important; }
+.bb-t { font-size: clamp(48px, 5.6vw, 80px) !important; }
+.bb-copy h2 { font-size: clamp(40px, 4.4vw, 60px) !important; }
+.bb-mvv h3 { font-size: 40px !important; color: var(--gold) !important; }
+.bb-slogan { font-size: clamp(40px, 5vw, 70px) !important; }
+.foot-vip h2 { font-size: clamp(36px, 3.6vw, 52px) !important; }
+.bag-panel h2, .auth-panel h2 { font-size: 36px !important; }
 
 /* rótulos pequenos em caixa alta espaçada, como "SEJA O PROTAGONISTA" */
 .eyebrow-g, .slide-kicker, .d2-kicker, .co-steps, .lb-brand { letter-spacing: .32em; }
