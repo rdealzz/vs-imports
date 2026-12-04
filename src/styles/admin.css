@@ -233,7 +233,7 @@ textarea { resize: vertical; }
 .goal-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .goal-top span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
 .goal-top b { display: block; font-family: var(--serif); font-weight: 500; font-size: 28px; }
-.goal-top b small { font-family: Archivo, sans-serif; font-size: 14px; color: var(--ink-2); }
+.goal-top b small { font-family: "Montserrat", sans-serif; font-size: 14px; color: var(--ink-2); }
 .goal-top strong { font-family: var(--serif); font-size: 34px; font-weight: 500; }
 .goal-bar { height: 10px; border-radius: 6px; background: var(--bg-2); margin: 10px 0 8px; overflow: hidden; }
 .goal-bar i { display: block; height: 100%; background: var(--gold-grad); border-radius: inherit; transition: width .6s var(--ease-out); }
@@ -383,6 +383,13 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .cash { margin-top: 10px; padding: 12px; border-radius: 12px; background: #F2EEE6; }
 .cash-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
 .change { margin: 6px 0 0; font-size: 16px; } .change b { font-size: 20px; }
+/* crédito: parcelas e taxa da maquininha */
+.card-fee { margin-top: 10px; padding: 12px; border-radius: 12px; background: #F2EEE6; }
+.fee-box { margin-top: 10px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; font-size: 14px; }
+.fee-box div { display: flex; justify-content: space-between; gap: 10px; }
+.fee-box .neg { color: #A33; }
+.fee-box .g { border-top: 1px solid var(--line); padding-top: 6px; font-size: 16px; }
+.fee-box p { margin: 0; }
 .sold { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(11, 10, 8, .55); }
 .sold[hidden] { display: none; }
 .sold-card { width: min(440px, 100%); padding: 30px 26px 24px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7); animation: pop .3s var(--ease-out); }
