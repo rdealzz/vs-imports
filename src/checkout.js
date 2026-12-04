@@ -14,7 +14,7 @@ import { orderPdf, pdfName, downloadBlob, uploadPdf, waOrderLink } from './lib/o
 
 // Asaas (checkout transparente): liga sozinho quando a chave estiver salva no servidor (pagamento-criar { check }).
 // O cliente paga sem sair do site: Pix com QR Code na tela ou cartão de crédito digitado no nosso cartão.
-let PAY_ONLINE = false, MAX_PARC = 3, payCpf = '';
+let PAY_ONLINE = false, MAX_PARC = 12, SEM_JUROS = 3, JUROS = 2.99, payCpf = '';
 const RETURN_ID = new URLSearchParams(location.search).get('pedido');
 
 const $ = (s) => document.querySelector(s);
@@ -73,6 +73,7 @@ function renderPay() {
   slot.hidden = !card;
   slot.querySelector('.cf-addr')?.toggleAttribute('hidden', delivery() === 'entrega');
   // CPF de quem paga: na entrega o da transportadora serve para o Pix; no cartão é o do titular
+  document.querySelector('[name=pay][value=Cartão] + span small').textContent = PAY_ONLINE ? parcLabel() : 'Em até 3x sem juros';
   $('#pcpf-f').hidden = !online || (!card && delivery() === 'entrega');
   $('#pcpf-f span').textContent = card ? 'CPF do titular do cartão' : 'CPF de quem paga';
   $('#pay-note').innerHTML = online ? (card ? 'O pagamento é aprovado na hora e seus dados de cartão vão criptografados direto para o Asaas.'
@@ -119,7 +120,7 @@ function renderSummary() {
     <div><dt>${delivery() === 'entrega' ? `Frete${a && ship?.days ? ` <small>· ${esc(ship.days)}</small>` : ''}` : 'Retirada na loja'}</dt><dd>${shipTxt}</dd></div>
     <div class="t"><dt>Total</dt><dd>${brl(sub - disc + shipVal)}</dd></div>`;
   curTotal = sub - disc + shipVal;
-  setParcelas($('#card-slot'), curTotal);
+  setParcelas($('#card-slot'), curTotal, refresh);
   return list;
 }
 
@@ -129,7 +130,7 @@ function refresh() {
   const go = $('#go');
   const needAddr = delivery() === 'entrega' && !addrId;
   go.disabled = !list.length || (auth.user && needAddr);
-  go.textContent = !auth.user ? 'Entrar para finalizar' : needAddr ? 'Cadastre o endereço de entrega' : !PAY_ONLINE || pay() === 'Na loja' ? 'Confirmar pedido' : pay() === 'Pix' ? 'Confirmar e gerar o Pix' : `Pagar ${brl(curTotal)}`;
+  go.textContent = !auth.user ? 'Entrar para finalizar' : needAddr ? 'Cadastre o endereço de entrega' : !PAY_ONLINE || pay() === 'Na loja' ? 'Confirmar pedido' : pay() === 'Pix' ? 'Confirmar e gerar o Pix' : `Pagar ${brl(totalEscolhido($('#card-slot'), curTotal))}`;
   step(!auth.user ? 1 : needAddr ? 2 : 3);
 }
 
@@ -253,12 +254,24 @@ function bindCard(root) {
   f('cc-cvv').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
   f('cc-cep').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'); });
 }
-// parcelas sem juros, até MAX_PARC, com parcela mínima de R$ 5
-function setParcelas(root, total) {
+// parcelas: até SEM_JUROS sem juros; acima, com juros de JUROS% ao mês (tabela Price), igual ao servidor.
+// O valor cobrado é sempre calculado no servidor; aqui é só para mostrar.
+function plano(total, n) {
+  const i = JUROS / 100;
+  if (n <= SEM_JUROS || !i) return { parcela: Math.round((total / n) * 100) / 100, total, juros: false };
+  const parcela = Math.ceil(((total * i) / (1 - Math.pow(1 + i, -n))) * 100) / 100;
+  return { parcela, total: Math.round(parcela * n * 100) / 100, juros: true };
+}
+const parcLabel = () => SEM_JUROS >= MAX_PARC ? `Em até ${MAX_PARC}x sem juros` : `Até ${MAX_PARC}x · ${SEM_JUROS}x sem juros`;
+// total que o cliente vai pagar com a parcela escolhida (para o botão "Pagar R$ …")
+function totalEscolhido(root, total) { const n = +root?.querySelector('[name=cc-parc]')?.value || 1; return plano(total, n).total; }
+function setParcelas(root, total, onChange) {
   const sel = root?.querySelector('[name=cc-parc]'); if (!sel || !total) return;
   const cur = +sel.value || 1;
-  sel.innerHTML = Array.from({ length: MAX_PARC }, (_, k) => k + 1).filter((n) => n === 1 || total / n >= 5)
-    .map((n) => `<option value="${n}"${n === cur ? ' selected' : ''}>${n === 1 ? `À vista · ${brl(total)}` : `${n}x de ${brl(total / n)} sem juros`}</option>`).join('');
+  sel.innerHTML = Array.from({ length: MAX_PARC }, (_, k) => k + 1).map((n) => [n, plano(total, n)]).filter(([n, p]) => n === 1 || p.parcela >= 5)
+    .map(([n, p]) => `<option value="${n}"${n === cur ? ' selected' : ''}>${n === 1 ? `À vista · ${brl(total)}`
+      : p.juros ? `${n}x de ${brl(p.parcela)} · total ${brl(p.total)}` : `${n}x de ${brl(p.parcela)} sem juros`}</option>`).join('');
+  if (onChange) sel.onchange = onChange;
 }
 function readCard(root, temEndereco) {
   const f = (n) => root.querySelector(`[name=${n}]`);
@@ -280,7 +293,7 @@ function readCard(root, temEndereco) {
 
 // ---------- chamada ao servidor (Edge Function pagamento-criar) ----------
 const PAY_ERR = {
-  cpf_invalido: 'Confira o CPF.', cartao_incompleto: 'Confira os dados do cartão.', endereco_titular: 'Informe o CEP e o número do endereço do titular do cartão.',
+  cpf_invalido: 'Confira o CPF.', parcela_minima: 'Escolha menos parcelas (o mínimo é R$ 5 por parcela).', cartao_incompleto: 'Confira os dados do cartão.', endereco_titular: 'Informe o CEP e o número do endereço do titular do cartão.',
   pedido_expirado: 'A reserva deste pedido acabou. Fale com a gente no WhatsApp.', pedido_nao_pendente: 'Este pedido já foi pago ou encerrado.', entre_na_conta: 'Entre na sua conta para pagar.',
 };
 async function callPay(body) {
@@ -320,7 +333,7 @@ function payScreen(o, opt = {}) {
     <p class="pay-res">${ICON.lock}<span>Peças reservadas para você${ate ? ` até <b>${ate}</b>` : ' por 48 horas'}.</span></p>
     <div class="pay-tabs" role="tablist" aria-label="Forma de pagamento">
       <button type="button" role="tab" data-tab="pix" aria-selected="${tab === 'pix'}">${ICON.pix}<span>Pix</span><em>aprovação na hora</em></button>
-      <button type="button" role="tab" data-tab="cartao" aria-selected="${tab === 'cartao'}">${ICON.card}<span>Cartão de crédito</span><em>até ${MAX_PARC}x sem juros</em></button></div>
+      <button type="button" role="tab" data-tab="cartao" aria-selected="${tab === 'cartao'}">${ICON.card}<span>Cartão de crédito</span><em>${parcLabel()}</em></button></div>
     <div class="pay-pane" data-pane="pix"${tab === 'pix' ? '' : ' hidden'}><div class="pix-box" id="pix-box"></div></div>
     <div class="pay-pane" data-pane="cartao"${tab === 'cartao' ? '' : ' hidden'}>
       ${cardHTML(true)}
@@ -332,7 +345,8 @@ function payScreen(o, opt = {}) {
   </div>`;
   if (opt.msg) payMsg(opt.msg);
   const pane = done.querySelector('[data-pane=cartao]');
-  bindCard(pane); setParcelas(pane, +o.total);
+  const btnTxt = () => { $('#ps-pay span').textContent = `Pagar ${brl(totalEscolhido(pane, +o.total))}`; };
+  bindCard(pane); setParcelas(pane, +o.total, btnTxt);
   pane.querySelector('.cf-addr').hidden = o.delivery === 'entrega';
   const pixGen = () => genPix(o, token);
   done.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
@@ -457,7 +471,7 @@ $('#go').addEventListener('click', submit);
 renderFooter(undefined, { home: './' });
 initHeader();
 const payReady = hasSupabase ? supabase.functions.invoke('pagamento-criar', { body: { check: true } })
-  .then(({ data }) => { PAY_ONLINE = !!data?.online && data?.conectado !== false; MAX_PARC = data?.parcelas || 3; refresh(); }).catch(() => {}) : Promise.resolve();
+  .then(({ data }) => { PAY_ONLINE = !!data?.online && data?.conectado !== false; MAX_PARC = data?.parcelas || 12; SEM_JUROS = data?.sem_juros ?? 3; JUROS = data?.juros ?? 2.99; refresh(); }).catch(() => {}) : Promise.resolve();
 catalog = await loadCatalog();
 refresh();
 initAuth().then(() => auth.on(() => onAuth()));

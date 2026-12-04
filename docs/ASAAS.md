@@ -4,8 +4,10 @@ O cliente paga **sem sair do site**, no nosso layout:
 
 - **Pix:** ao confirmar o pedido, o QR Code e o "copia e cola" aparecem na própria página. Quando o banco paga,
   o Asaas avisa o servidor e a tela muda sozinha para "Pagamento aprovado!".
-- **Cartão de crédito:** o cliente digita no nosso cartão preto (que acompanha o que ele digita), escolhe **à vista ou
-  até 3x sem juros** (parcela mínima R$ 5) e o pagamento é aprovado na hora. Recusado: o pedido continua reservado e
+- **Cartão de crédito:** o cliente digita no nosso cartão preto (que acompanha o que ele digita) e escolhe
+  **à vista, 2x ou 3x sem juros, ou de 4x a 12x com juros de 2,99% ao mês** (tabela Price, pagos pelo cliente; parcela mínima R$ 5).
+  O pagamento é aprovado na hora. No parcelado com juros, o pedido guarda nas observações quanto o cliente pagou no total.
+  Para mudar sem mexer no código, salve nos Secrets: `ASAAS_MAX_PARCELAS` (até 12), `ASAAS_SEM_JUROS` e `ASAAS_JUROS_MES` (% ao mês). Recusado: o pedido continua reservado e
   ele tenta outro cartão ou o Pix na mesma tela.
 - **Pagar na retirada** continua igual (WhatsApp). Sem a chave do Asaas salva, o site volta ao modo antigo (reserva + WhatsApp).
 

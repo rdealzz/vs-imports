@@ -29,7 +29,18 @@ async function base() {
   return opcoes[0]; // não conectou: tenta de novo na próxima chamada
 }
 const HOURS = 47; // o pedido expira em 48 h
-const MAX_PARCELAS = 3;
+// parcelamento no cartão (dá para mudar nos Secrets, sem mexer no código):
+//  ASAAS_MAX_PARCELAS (padrão 12) · ASAAS_SEM_JUROS (padrão 3) · ASAAS_JUROS_MES em % ao mês (padrão 2.99, tabela Price)
+const MAX_PARCELAS = Math.min(12, Math.max(1, Math.floor(Number(Deno.env.get('ASAAS_MAX_PARCELAS')) || 12)));
+const SEM_JUROS = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(Deno.env.get('ASAAS_SEM_JUROS')) || 3)));
+const JUROS = Math.max(0, Number(Deno.env.get('ASAAS_JUROS_MES') ?? 2.99) || 0) / 100;
+const PARCELA_MIN = 5; // o Asaas não aceita parcela abaixo de R$ 5
+// valor da parcela e total pago em n vezes (com juros só acima de SEM_JUROS)
+const plano = (total: number, n: number) => {
+  if (n <= SEM_JUROS || !JUROS) return { parcela: Math.floor((total / n) * 100) / 100, total, juros: false };
+  const parcela = Math.ceil(((total * JUROS) / (1 - Math.pow(1 + JUROS, -n))) * 100) / 100;
+  return { parcela, total: Math.round(parcela * n * 100) / 100, juros: true };
+};
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
 
 const asaas = async (path: string, init: RequestInit = {}) => {
@@ -50,7 +61,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const body = await req.json().catch(() => ({}));
-    if (body.check) { const b = KEY ? await base() : ''; return json({ online: !!KEY, conectado: CONECTADO, teste: b === SBX, parcelas: MAX_PARCELAS }); }
+    if (body.check) { const b = KEY ? await base() : ''; return json({ online: !!KEY, conectado: CONECTADO, teste: b === SBX, parcelas: MAX_PARCELAS, sem_juros: SEM_JUROS, juros: JUROS * 100 }); }
     if (!KEY) return json({ error: 'asaas_sem_chave' }, 400);
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -104,6 +115,7 @@ Deno.serve(async (req) => {
       description: `Pedido #${o.number} · VS Imports: ${o.order_items.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`).join(', ')}`.slice(0, 500),
     };
 
+    let pl = { parcela: total, total, juros: false }, nParc = 1;
     if (cartao) {
       const k = body.cartao || {};
       const numero = so(k.numero, 19), mes = so(k.mes, 2).padStart(2, '0'), ano = so(k.ano, 4), cvv = so(k.cvv, 4);
@@ -113,7 +125,13 @@ Deno.serve(async (req) => {
       const cep = so(body.cep || addr.cep, 8), nEnd = String(body.numero_end || addr.number || '').trim().slice(0, 10);
       if (cep.length !== 8 || !nEnd) return json({ error: 'endereco_titular' }, 400);
       const parcelas = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(body.parcelas) || 1)));
-      if (parcelas > 1) Object.assign(cobranca, { installmentCount: parcelas, totalValue: total }); else cobranca.value = total;
+      pl = plano(total, parcelas);
+      if (parcelas > 1 && pl.parcela < PARCELA_MIN) return json({ error: 'parcela_minima' }, 400);
+      // sem juros: o Asaas divide o total; com juros: manda o valor exato de cada parcela (total = parcela × n)
+      if (parcelas === 1) cobranca.value = total;
+      else if (pl.juros) Object.assign(cobranca, { installmentCount: parcelas, installmentValue: pl.parcela });
+      else Object.assign(cobranca, { installmentCount: parcelas, totalValue: total });
+      nParc = parcelas;
       cobranca.creditCard = { holderName: nome, number: numero, expiryMonth: mes, expiryYear: ano.length === 2 ? '20' + ano : ano, ccv: cvv };
       cobranca.creditCardHolderInfo = { name: nome, email: user.email, cpfCnpj: cpf, postalCode: cep, addressNumber: nEnd, mobilePhone: phone || undefined, phone: phone || undefined };
       cobranca.remoteIp = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || undefined;
@@ -132,6 +150,11 @@ Deno.serve(async (req) => {
     const p = r.data;
     const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status, asaas_invoice_url: p.invoiceUrl || null };
     if (cartao && PAGO.includes(p.status)) Object.assign(upd, { status: 'pago', payment: 'credito', paid_at: new Date().toISOString() });
+    // parcelado com juros: anota no pedido quanto o cliente pagou no total (o pedido segue com o valor das peças)
+    if (cartao && pl.juros) {
+      const { data: cur } = await admin.from('orders').select('notes').eq('id', o.id).maybeSingle();
+      upd.notes = [cur?.notes, `Cartão ${nParc}x de R$ ${pl.parcela.toFixed(2).replace('.', ',')} com juros (cliente pagou R$ ${pl.total.toFixed(2).replace('.', ',')})`].filter(Boolean).join(' · ');
+    }
     await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
 
     if (cartao) return json({ ok: true, status: p.status, pago: PAGO.includes(p.status) });
