@@ -947,6 +947,14 @@ const PAPERS = {
   't2-40x25': { pageW: 84, pageH: 25, cols: 2, rows: 1, w: 40, h: 25, top: 0, left: 1, gapX: 2, gapY: 0, tiny: true },
   't1-50x30': { pageW: 50, pageH: 30, cols: 1, rows: 1, w: 50, h: 30, top: 0, left: 0, gapX: 0, gapY: 0 },
 };
+// lembra o papel escolhido; no rolo não existe "começar na etiqueta nº"
+{
+  const sel = $('#lb-size'), saved = localStorage.getItem('vs-lb-size');
+  if (saved && PAPERS[saved]) sel.value = saved;
+  const sync = () => { const roll = sel.value.startsWith('t'); $('#lb-skip-wrap').hidden = roll; $('#lb-help').hidden = sel.value !== 't2-40x25'; if (roll) $('#lb-skip').value = 1; };
+  sel.addEventListener('change', () => { localStorage.setItem('vs-lb-size', sel.value); sync(); });
+  sync();
+}
 $('#lb-print').addEventListener('click', () => {
   if (!lbSel.size) { toast('Marque as peças que vão ganhar etiqueta.', true); return; }
   const P = PAPERS[$('#lb-size').value];

@@ -112,20 +112,30 @@
           <label class="lb-chk"><input type="checkbox" id="lb-stock" checked> Só com estoque</label>
           <select id="lb-size" aria-label="Papel da etiqueta">
             <optgroup label="Folha A4 (impressora comum)">
-              <option value="a4356" selected>Pimaco A4356 · 33 por folha (63,5 × 25,4 mm)</option>
+              <option value="a4356">Pimaco A4356 · 33 por folha (63,5 × 25,4 mm)</option>
               <option value="a4360">Pimaco A4360 · 21 por folha (63,5 × 38,1 mm)</option>
               <option value="a4351">Pimaco A4351 · 65 por folha (38,2 × 21,2 mm)</option>
               <option value="a4-grade">A4 simples · 24 por folha (recortar)</option>
             </optgroup>
             <optgroup label="Rolo térmico (impressora de etiqueta)">
+              <option value="t2-40x25" selected>Rolinho 2 colunas · 40 × 25 mm (Celark)</option>
               <option value="t3-33x22">Rolo 3 colunas · 33 × 22 mm</option>
-              <option value="t2-40x25">Rolo 2 colunas · 40 × 25 mm</option>
               <option value="t1-50x30">Rolo 1 coluna · 50 × 30 mm</option>
             </optgroup>
           </select>
-          <label class="lb-chk" title="Para reaproveitar uma folha já usada">Começar na etiqueta nº <input type="number" id="lb-skip" min="1" value="1" style="width:64px"></label>
+          <label class="lb-chk" id="lb-skip-wrap" title="Para reaproveitar uma folha já usada">Começar na etiqueta nº <input type="number" id="lb-skip" min="1" value="1" style="width:64px"></label>
         </div>
       </header>
+      <details class="lb-help" id="lb-help" open>
+        <summary>Como imprimir no rolinho (40 × 25 mm, 2 colunas)</summary>
+        <ol>
+          <li>Ligue a impressora <b>Celark</b> no computador e coloque o rolinho com as etiquetas viradas para cima.</li>
+          <li>Marque as peças abaixo e clique em <b>Imprimir etiquetas</b>.</li>
+          <li>Na janela de impressão: <b>Destino</b> = sua Celark · <b>Tamanho do papel</b> = 84 × 25 mm (ou "40×25 2 colunas") · <b>Margens</b> = Nenhuma · <b>Escala</b> = 100% (Padrão) · desmarque <b>Cabeçalhos e rodapés</b>.</li>
+          <li>Se o tamanho 84 × 25 mm não aparecer, crie esse papel nas preferências da impressora (driver da Celark) uma vez só.</li>
+          <li>Cada linha impressa sai com 2 etiquetas. Teste primeiro com 1 peça.</li>
+        </ol>
+      </details>
       <div class="lb-bar">
         <button class="pill sm" type="button" id="lb-all">Marcar todas</button>
         <button class="pill sm" type="button" id="lb-none">Limpar</button>
