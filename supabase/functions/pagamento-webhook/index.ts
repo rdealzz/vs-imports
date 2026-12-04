@@ -1,4 +1,4 @@
-// Avisos do Asaas (Integrações → Webhooks). Confere o token do aviso e não confia no conteúdo:
+// Avisos do Asaas (Integrações → Webhooks). Confere o token do aviso (só avisa no log) e não confia no conteúdo:
 // pega só o id da cobrança e consulta o Asaas direto. Pago + valor certo + pedido pendente => pedido "pago".
 // Sempre responde 200 (com erro o Asaas pausa a fila de avisos).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -30,7 +30,9 @@ const ok = (t = 'ok') => new Response(t, { status: 200 });
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return ok();
   try {
-    if (!HOOK || req.headers.get('asaas-access-token') !== HOOK) return new Response('token', { status: 401 });
+    // token diferente: só registra. Não recusa (o Asaas penaliza a fila a cada erro) e é seguro seguir,
+    // porque o conteúdo do aviso não é usado: a cobrança é consultada direto no Asaas com a nossa chave.
+    if (!HOOK || req.headers.get('asaas-access-token') !== HOOK) console.warn('webhook: token ausente ou diferente do ASAAS_WEBHOOK_TOKEN');
     const body = await req.json().catch(() => ({}));
     const id = String(body?.payment?.id || '').replace(/[^\w-]/g, '').slice(0, 40);
     if (!String(body.event || '').startsWith('PAYMENT_') || !id || !KEY) return ok('ignorado');
