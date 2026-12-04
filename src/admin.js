@@ -335,9 +335,27 @@ function renderCart() {
 // botão "Venda realizada": mostra a forma de pagamento e o total; dinheiro calcula o troco
 let saleTotal = 0;
 const PAY_LABEL = { pix: 'Pix', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro' };
+// taxas padrão da InfinitePay (até R$ 20 mil/mês, recebimento em 1 dia útil).
+// O parcelado é sem juros para o cliente: a taxa sai do valor que a loja recebe.
+const CARD_FEE = { 1: 3.15, 2: 5.39, 3: 6.12 };
+function cardFee(total = saleTotal) {
+  const n = +segVal('pdv-inst') || 1, pct = CARD_FEE[n];
+  const fee = Math.round(total * pct) / 100;
+  return { n, pct, fee, net: total - fee, parcel: total / n };
+}
 function updateSaleButton() {
   const pay = segVal('pdv-pay'), n = cart.reduce((t, i) => t + i.qty, 0);
-  $('#pdv-go-sub').textContent = cart.length ? `${PAY_LABEL[pay]} · ${n} peça${n > 1 ? 's' : ''} · ${brl(saleTotal)}` : 'Escolha as peças ou passe o leitor';
+  const credit = pay === 'credito', cf = credit ? cardFee() : null;
+  $('#pdv-go-sub').textContent = cart.length ? `${PAY_LABEL[pay]}${credit ? ` ${cf.n}x` : ''} · ${n} peça${n > 1 ? 's' : ''} · ${brl(saleTotal)}` : 'Escolha as peças ou passe o leitor';
+  $('#pdv-card').hidden = !credit;
+  if (credit) {
+    const pc = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    $('#pdv-fee').innerHTML = cart.length
+      ? `<div><span>Cliente paga</span><b>${cf.n > 1 ? `${cf.n}x de ${brl(cf.parcel)} = ` : ''}${brl(saleTotal)}</b></div>
+         <div class="neg"><span>Taxa InfinitePay ${cf.n}x (${pc(cf.pct)}%)</span><b>− ${brl(cf.fee)}</b></div>
+         <div class="g"><span>Você recebe</span><b>${brl(cf.net)}</b></div>`
+      : `<p class="muted">Taxas InfinitePay: 1x ${pc(CARD_FEE[1])}% · 2x ${pc(CARD_FEE[2])}% · 3x ${pc(CARD_FEE[3])}%</p>`;
+  }
   const cash = pay === 'dinheiro';
   $('#pdv-cash').hidden = !cash || !cart.length;
   if (cash && cart.length) {
@@ -348,6 +366,7 @@ function updateSaleButton() {
   }
 }
 $('#pdv-pay').addEventListener('click', () => setTimeout(updateSaleButton, 0));
+$('#pdv-inst').addEventListener('click', () => setTimeout(updateSaleButton, 0));
 $('#pdv-received').addEventListener('input', updateSaleButton);
 $('#cash-quick').addEventListener('click', (e) => { const b = e.target.closest('[data-cash]'); if (b) { $('#pdv-received').value = b.dataset.cash; updateSaleButton(); } });
 $('#sold-new').addEventListener('click', () => { $('#sold').hidden = true; $('#scan-code')?.focus(); });
@@ -378,12 +397,15 @@ $('#pdv-go').addEventListener('click', async () => {
     $('#pdv-msg').innerHTML = `Venda #${o.number} · ${brl(+o.total)} · estoque atualizado.<span class="pdf-act"><button class="pill sm" type="button" data-pdf="${o.id}">PDF do pedido</button><a class="pill sm wa" data-pdf-wa="${o.id}" target="_blank" rel="noopener" aria-disabled="true">Preparando PDF…</a></span>`;
     prepSaleLink(o.id);
     // confirmação grande: venda registrada, troco e estoque baixado
-    $('#sold-info').innerHTML = `Venda <b>#${o.number}</b> · ${PAY_LABEL[pay]} · <b>${brl(+o.total)}</b><br><small>${soldList.map(esc).join('<br>')}</small>`;
-    $('#sold-change').innerHTML = pay === 'dinheiro' && rec ? `Troco: <b>${brl(rec - +o.total)}</b>` : '';
+    const cf = pay === 'credito' ? cardFee(+o.total) : null;
+    $('#sold-info').innerHTML = `Venda <b>#${o.number}</b> · ${PAY_LABEL[pay]}${cf ? ` ${cf.n}x` : ''} · <b>${brl(+o.total)}</b><br><small>${soldList.map(esc).join('<br>')}</small>`;
+    $('#sold-change').innerHTML = pay === 'dinheiro' && rec ? `Troco: <b>${brl(rec - +o.total)}</b>`
+      : cf ? `${cf.n}x de ${brl(cf.parcel)} · taxa InfinitePay ${brl(cf.fee)} · você recebe <b>${brl(cf.net)}</b>` : '';
     $('#sold-stock').textContent = 'Estoque atualizado e venda lançada no caixa e no relatório do mês.';
     $('#sold-acts').innerHTML = $('#pdv-msg .pdf-act')?.outerHTML || '';
     $('#sold').hidden = false;
     $('#pdv-received').value = '';
+    $$('#pdv-inst button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === '1')));
     cart = []; $('#pdv-name').value = ''; $('#pdv-phone').value = ''; $('#pdv-disc').value = 0;
     await reloadCatalog(); renderPdvGrid(); renderCart();
   } catch (err) { $('#pdv-msg').textContent = friendly(err); toast(friendly(err), true); await reloadCatalog(); renderPdvGrid(); }
