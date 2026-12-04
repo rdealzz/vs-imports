@@ -167,6 +167,15 @@
             <button data-v="debito" aria-pressed="false">Débito</button>
             <button data-v="dinheiro" aria-pressed="false">Dinheiro</button>
           </div>
+          <div class="card-fee" id="pdv-card" hidden>
+            <label class="lbl">Parcelas (sem juros para o cliente)</label>
+            <div class="seg wide" id="pdv-inst" role="group" aria-label="Parcelas">
+              <button data-v="1" aria-pressed="true">1x</button>
+              <button data-v="2" aria-pressed="false">2x</button>
+              <button data-v="3" aria-pressed="false">3x</button>
+            </div>
+            <div class="fee-box" id="pdv-fee"></div>
+          </div>
           <div class="row2">
             <label class="fld">Cliente<input id="pdv-name" placeholder="Nome (opcional)" maxlength="120"></label>
             <label class="fld">Telefone<input id="pdv-phone" type="tel" inputmode="tel" placeholder="Opcional" maxlength="30"></label>
