@@ -104,11 +104,12 @@ async function loadResumo() {
     ]);
     const vs = rPeriod === 'hoje' ? 'vs. ontem' : 'vs. mês anterior';
     $('#kpis').innerHTML = kpi('Faturamento', brl(+s.revenue), `${s.orders} vendas · ${s.items_sold} peças ${delta(+s.revenue, +ps.revenue)} <span class="vs">${vs}</span>`, 'gold')
-      + kpi('Lucro líquido', brl(+s.net_profit), `vendas − custo − despesas ${delta(+s.net_profit, +ps.net_profit)}`, +s.net_profit < 0 ? 'neg' : 'pos')
+      + kpi('Lucro líquido', brl(+s.net_profit), `vendas − custo − despesas − taxas ${delta(+s.net_profit, +ps.net_profit)}`, +s.net_profit < 0 ? 'neg' : 'pos')
       + kpi('Lucro bruto', brl(+s.gross_profit), `margem de ${(+s.gross_margin).toLocaleString('pt-BR')}%`)
       + kpi('Ticket médio', brl(+s.ticket), delta(+s.ticket, +ps.ticket))
       + kpi('Custo das peças vendidas', brl(+s.cogs))
       + kpi('Despesas', brl(+s.expenses))
+      + kpi('Taxas da maquininha', brl(+s.card_fees || 0), 'crédito no balcão (InfinitePay)')
       + kpi('Vendido no site', brl(+s.site_revenue))
       + kpi('Loja, Instagram e WhatsApp', brl(+s.store_revenue))
       + kpi('Pedidos aguardando pagamento', s.pending_orders, +s.pending_orders ? '<a href="#pedidos" data-quick="pendentes">ver pedidos</a>' : 'nenhum pendente', +s.pending_orders ? 'warn' : '');
@@ -390,6 +391,7 @@ $('#pdv-go').addEventListener('click', async () => {
       p_payment: segVal('pdv-pay'), p_channel: segVal('pdv-channel'),
       p_customer_name: $('#pdv-name').value.trim() || null, p_customer_phone: $('#pdv-phone').value.trim() || null,
       p_discount_percent: +$('#pdv-disc').value || 0, p_delivery: $('#pdv-del').value,
+      p_installments: segVal('pdv-pay') === 'credito' ? +segVal('pdv-inst') : null,
     });
     toast(`Venda #${o.number} registrada: ${brl(+o.total)}`);
     const sold = cart.map((i) => ({ product_id: i.id, name: i.name, color: i.color, size: i.size, qty: i.qty, unit_price: i.price }));
@@ -400,7 +402,7 @@ $('#pdv-go').addEventListener('click', async () => {
     const cf = pay === 'credito' ? cardFee(+o.total) : null;
     $('#sold-info').innerHTML = `Venda <b>#${o.number}</b> · ${PAY_LABEL[pay]}${cf ? ` ${cf.n}x` : ''} · <b>${brl(+o.total)}</b><br><small>${soldList.map(esc).join('<br>')}</small>`;
     $('#sold-change').innerHTML = pay === 'dinheiro' && rec ? `Troco: <b>${brl(rec - +o.total)}</b>`
-      : cf ? `${cf.n}x de ${brl(cf.parcel)} · taxa InfinitePay ${brl(cf.fee)} · você recebe <b>${brl(cf.net)}</b>` : '';
+      : cf ? `${cf.n}x de ${brl(cf.parcel)} · taxa InfinitePay ${brl(+o.card_fee)} · você recebe <b>${brl(+o.total - +o.card_fee)}</b>` : '';
     $('#sold-stock').textContent = 'Estoque atualizado e venda lançada no caixa e no relatório do mês.';
     $('#sold-acts').innerHTML = $('#pdv-msg .pdf-act')?.outerHTML || '';
     $('#sold').hidden = false;
@@ -739,7 +741,7 @@ function reportHTML({ from, to, s, rows, top, closing }) {
   const line = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="rep-sum">
       ${line('Faturamento', brl(+s.revenue), 'gold')}${line('Custo das peças', '− ' + brl(+s.cogs))}${line('Lucro bruto', brl(+s.gross_profit) + ` (${(+s.gross_margin).toLocaleString('pt-BR')}%)`)}
-      ${line('Despesas', '− ' + brl(+s.expenses))}${line('Lucro líquido', brl(+s.net_profit), +s.net_profit < 0 ? 'neg big' : 'pos big')}
+      ${line('Despesas', '− ' + brl(+s.expenses))}${line('Taxas da maquininha', '− ' + brl(+s.card_fees || 0))}${line('Lucro líquido', brl(+s.net_profit), +s.net_profit < 0 ? 'neg big' : 'pos big')}
       ${line('Vendas', `${s.orders} pedidos · ${s.items_sold} peças`)}${line('Ticket médio', brl(+s.ticket))}${line('Descontos dados', brl(+s.discounts))}
       ${line('Site', brl(+s.site_revenue))}${line('Loja, Instagram e WhatsApp', brl(+s.store_revenue))}
     </div>
@@ -747,9 +749,9 @@ function reportHTML({ from, to, s, rows, top, closing }) {
     <h2>Mais vendidos</h2>
     <div class="table-wrap"><table class="tbl small"><thead><tr><th>Peça</th><th>Qtd.</th><th>Vendido</th><th>Lucro</th></tr></thead><tbody>${top.map((t) => `<tr><td class="cell-th">${thumb(t.product_id)}${esc(t.name)}</td><td>${t.qty}</td><td>${brl(+t.revenue)}</td><td>${brl(+t.profit)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Sem vendas.</td></tr>'}</tbody></table></div>
     <h2>Todas as vendas (${rows.length})</h2>
-    <div class="table-wrap"><table class="tbl small"><thead><tr><th>#</th><th>Data</th><th>Canal</th><th>Cliente</th><th>Itens</th><th>Pagto.</th><th>Desc.</th><th>Total</th><th>Lucro</th></tr></thead><tbody</table></div>v class="table-wrap"><table class="tbl small"><thead><tr><th>#</th><th>Data</th><th>Canal</th><th>Cliente</th><th>Itens</th><th>Pagto.</th><th>Desc.</th><th>Total</th><th>Lucro</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr class="${r.status === 'cancelado' ? 'canc' : ''}"><td>${r.number}</td><td>${new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${CH[r.channel]}</td><td>${esc(r.customer)}</td><td>${esc(r.items || '')}${r.status === 'cancelado' ? ' <b>(cancelado)</b>' : ''}</td><td>${r.payment ? PAY[r.payment] : '—'}</td><td>${+r.discount ? brl(+r.discount) : ''}</td><td>${brl(+r.total)}</td><td>${brl(+r.profit)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nenhuma venda no período.</td></tr>'}
-    </tbody></table>`;
+    <div class="table-wrap"><table class="tbl small"><thead><tr><th>#</th><th>Data</th><th>Canal</th><th>Cliente</th><th>Itens</th><th>Pagto.</th><th>Desc.</th><th>Total</th><th>Taxa</th><th>Lucro</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr class="${r.status === 'cancelado' ? 'canc' : ''}"><td>${r.number}</td><td>${new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${CH[r.channel]}</td><td>${esc(r.customer)}</td><td>${esc(r.items || '')}${r.status === 'cancelado' ? ' <b>(cancelado)</b>' : ''}</td><td>${r.payment ? PAY[r.payment] + (r.installments ? ' ' + r.installments + 'x' : '') : '—'}</td><td>${+r.discount ? brl(+r.discount) : ''}</td><td>${brl(+r.total)}</td><td>${+r.card_fee ? brl(+r.card_fee) : ''}</td><td>${brl(+r.profit)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Nenhuma venda no período.</td></tr>'}
+    </tbody></table></div>`;
 }
 $('#rep-pdf').addEventListener('click', () => {
   if (!rep) return;
