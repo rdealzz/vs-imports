@@ -411,3 +411,9 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .mp-st.mp-rejected, .mp-st.mp-cancelled, .mp-st.mp-refunded, .mp-st.mp-charged_back { color: #c0392b; }
 .mp-st.as-RECEIVED, .mp-st.as-CONFIRMED, .mp-st.as-RECEIVED_IN_CASH { color: #1f7a4d; }
 .mp-st.as-OVERDUE, .mp-st.as-REFUNDED, .mp-st.as-REFUND_REQUESTED, .mp-st.as-REFUND_IN_PROGRESS, .mp-st.as-CHARGEBACK_REQUESTED, .mp-st.as-CHARGEBACK_DISPUTE { color: #c0392b; }
+/* ajuda da impressão no rolinho */
+.lb-help { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 14px; }
+.lb-help summary { cursor: pointer; font-weight: 700; }
+.lb-help ol { margin: 10px 0 2px; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); }
+.lb-help b { color: var(--ink); }
+.lb-chk[hidden], .lb-help[hidden] { display: none; }
