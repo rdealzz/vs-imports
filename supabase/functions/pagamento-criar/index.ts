@@ -3,6 +3,7 @@
 //  { order_id, metodo: 'pix', cpf }      -> cria (ou reaproveita) a cobrança Pix e devolve o QR Code e o copia e cola
 //  { order_id, metodo: 'cartao', cpf, parcelas, cartao: { nome, numero, mes, ano, cvv }, cep?, numero_end? }
 //                                        -> cobra o cartão na hora; aprovado => pedido "pago"
+//  { order_id, consultar: true }         -> confere a cobrança direto no Asaas (não depende do webhook); paga => pedido "pago"
 // O valor vem do pedido no banco (já conferido pelo place_order), nunca do navegador.
 // Os dados do cartão só passam por aqui a caminho do Asaas: nunca são gravados nem escritos no log.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -42,6 +43,7 @@ const plano = (total: number, n: number) => {
   return { parcela, total: Math.round(parcela * n * 100) / 100, juros: true };
 };
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
+const TYPE: Record<string, string> = { PIX: 'pix', CREDIT_CARD: 'credito', DEBIT_CARD: 'debito' };
 
 const asaas = async (path: string, init: RequestInit = {}) => {
   const r = await fetch((await base()) + path, { ...init, headers: { access_token: KEY, 'Content-Type': 'application/json', 'User-Agent': 'VS-Imports-Site', ...(init.headers || {}) } });
@@ -73,6 +75,26 @@ Deno.serve(async (req) => {
       .select('id, number, total, status, created_at, customer_name, customer_phone, customer_document, shipping_address, asaas_payment_id, order_items(name, qty)')
       .eq('id', String(body.order_id || '')).eq('user_id', user.id).maybeSingle();
     if (!o) return json({ error: 'pedido_nao_encontrado' }, 404);
+
+    // a tela de pagamento pergunta de tempos em tempos: consulta o Asaas e, se já pagou, marca o pedido como pago
+    if (body.consultar) {
+      if (['pago', 'separado', 'entregue'].includes(o.status)) return json({ ok: true, pago: true });
+      if (o.status !== 'pendente' || !o.asaas_payment_id) return json({ ok: true, pago: false });
+      const c = await asaas(`/payments/${encodeURIComponent(o.asaas_payment_id)}`);
+      if (!c.ok) return json({ ok: true, pago: false });
+      const p = c.data;
+      let valor = Number(p.value);
+      if (p.installment) {
+        const list = await asaas(`/payments?installment=${encodeURIComponent(p.installment)}&limit=50`);
+        if (list.ok && list.data?.data?.length) valor = list.data.data.reduce((t: number, x: { value: number }) => t + Number(x.value), 0);
+      }
+      const pago = PAGO.includes(p.status) && valor + 0.01 >= Number(o.total);
+      const upd: Record<string, unknown> = { asaas_status: p.status };
+      if (pago) Object.assign(upd, { status: 'pago', paid_at: p.clientPaymentDate || p.confirmedDate || new Date().toISOString(), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
+      await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
+      return json({ ok: true, pago, status: p.status });
+    }
+
     if (o.status !== 'pendente') return json({ error: 'pedido_nao_pendente', status: o.status }, 400);
     const expira = new Date(new Date(o.created_at).getTime() + HOURS * 3600e3);
     if (expira < new Date(Date.now() + 10 * 60e3)) return json({ error: 'pedido_expirado' }, 400);

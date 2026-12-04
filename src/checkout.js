@@ -406,13 +406,17 @@ async function genPix(o, token) {
     setTimeout(() => { btn.classList.remove('ok'); btn.querySelector('span').textContent = 'Copiar código'; }, 2500);
   };
 }
-// o aviso do Asaas marca o pedido como pago no banco: confere a cada 4 s (por até 30 min)
+// o aviso do Asaas (webhook) marca o pedido como pago no banco: confere a cada 4 s (por até 30 min)
 function watchPaid(o, token, n = 0) {
   if (token !== payToken || n > 450) return;
   setTimeout(async () => {
     if (token !== payToken) return;
     const { data } = await supabase.from('orders').select('status').eq('id', o.id).maybeSingle();
-    if (data && ['pago', 'separado', 'entregue'].includes(data.status)) showPaid(o); else watchPaid(o, token, n + 1);
+    let pago = data && ['pago', 'separado', 'entregue'].includes(data.status);
+    // a cada 3 voltas (~12 s) confere direto no Asaas: funciona mesmo se o aviso (webhook) atrasar ou não chegar
+    if (!pago && n % 3 === 2) pago = !!(await callPay({ order_id: o.id, consultar: true })).pago;
+    if (token !== payToken) return;
+    if (pago) showPaid(o); else watchPaid(o, token, n + 1);
   }, 4000);
 }
 function showPaid(o) {
@@ -442,6 +446,8 @@ async function showReturn() {
   if (!o) { done.innerHTML = '<h1>Pedido não encontrado</h1><p><a href="./">Voltar para a loja</a></p>'; return; }
   await payReady;
   if (['pago', 'separado', 'entregue'].includes(o.status)) { showPaid(o); return; }
+  // voltou depois de pagar: confere no Asaas antes de mostrar a tela de pagamento de novo
+  if (o.status === 'pendente' && PAY_ONLINE && (await callPay({ order_id: o.id, consultar: true })).pago) { showPaid(o); return; }
   if (o.status === 'cancelado' || !PAY_ONLINE) {
     done.innerHTML = `<p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p>
       <h1>${o.status === 'cancelado' ? 'Pedido expirado' : 'Pedido reservado'}</h1>
