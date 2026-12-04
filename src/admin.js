@@ -562,10 +562,59 @@ async function loadProducts() {
       return `<tr><td><img src="${pic(p)}" alt="" loading="lazy"></td><td><b>${esc(p.name)}</b><small>${p.id}</small></td>
         <td>${p.compareAt ? `<s>${brl(p.compareAt)}</s><br>` : ''}${brl(p.finalPrice)}</td>
         ${own ? `<td>${c != null ? brl(c) : '—'}</td><td>${m != null ? `<b class="${m < 30 ? 'neg' : 'pos'}">${m.toFixed(0)}%</b><small>${brl(p.finalPrice - c)} por peça</small>` : '—'}</td><td>${inv.get(p.id) ? `<b>${brl(+inv.get(p.id).invested)}</b><small>vende por ${brl(+inv.get(p.id).retail)}</small>` : '—'}</td>` : ''}
-        <td>${stockTxt}</td><td>${sit}</td>${own ? `<td class="c-act"><button class="pill sm" data-edit="${p.id}">Editar</button><button class="pill sm" data-labels="${p.id}">Etiquetas</button></td>` : ''}</tr>`;
+        <td>${stockTxt}</td><td>${sit}</td>${own ? `<td class="c-act"><button class="pill sm solid" data-stock="${p.id}">± Estoque</button><button class="pill sm" data-edit="${p.id}">Editar</button><button class="pill sm" data-labels="${p.id}">Etiquetas</button></td>` : ''}</tr>`;
     }).join('') + '</tbody>';
 }
-$('#p-table').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) openForm(b.dataset.edit); });
+$('#p-table').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-edit]'); if (b) openForm(b.dataset.edit);
+  const k = e.target.closest('[data-stock]'); if (k) openStock(k.dataset.stock);
+});
+
+/* ------- ajuste rápido de estoque (− / +) por cor e tamanho ------- */
+let stk = null; // { p, rows:[{color, size, c, was, now}] }
+function openStock(id) {
+  const p = catalog.find((x) => x.id === id); if (!p) return;
+  const have = new Map(p.variants.map((v) => [v.color + '|' + v.size, v.stock]));
+  const rows = [];
+  const cols = p.colors.length ? p.colors : [{ n: '' }], sizes = p.sizes.length ? p.sizes : [''];
+  cols.forEach((c) => sizes.forEach((sz) => { const k = c.n + '|' + sz; rows.push({ color: c.n, size: sz, c: c.c, was: have.get(k) ?? 0, now: have.get(k) ?? 0 }); have.delete(k); }));
+  have.forEach((q, k) => { const [color, size] = k.split('|'); rows.push({ color, size, c: null, was: q, now: q }); });
+  stk = { p, rows };
+  $('#stk-title').textContent = p.name;
+  $('#stk-note').value = ''; $('#stk-msg').textContent = '';
+  renderStock(); $('#stk-sheet').hidden = false;
+}
+function renderStock() {
+  $('#stk-list').innerHTML = stk.rows.map((r, k) => {
+    const d = r.now - r.was;
+    return `<li><span class="stk-v">${r.c ? `<span class="dot" style="background:${esc(r.c)}"></span>` : ''}<b>${esc(r.color || 'Único')}</b> <span class="stk-sz">${esc(r.size || '—')}</span></span>
+      <span class="stk-ctl"><button type="button" class="round" data-sm="${k}" aria-label="Diminuir">−</button><input type="number" inputmode="numeric" min="0" max="100000" value="${r.now}" data-si="${k}" aria-label="Quantidade ${esc(r.color)} ${esc(r.size)}"><button type="button" class="round" data-sp="${k}" aria-label="Aumentar">+</button></span>
+      <span class="stk-d ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? (d > 0 ? '+' : '') + d : ''}</span></li>`;
+  }).join('');
+  const total = stk.rows.reduce((t, r) => t + r.now, 0), ch = stk.rows.filter((r) => r.now !== r.was).length;
+  $('#stk-total').textContent = `Total: ${total} peça${total === 1 ? '' : 's'}${ch ? ` · ${ch} alteraç${ch === 1 ? 'ão' : 'ões'}` : ''}`;
+  $('#stk-save').disabled = !ch;
+}
+$('#stk-sheet').addEventListener('click', (e) => {
+  if (e.target.id === 'stk-sheet' || e.target.closest('[data-stk-close]')) { $('#stk-sheet').hidden = true; return; }
+  const m = e.target.closest('[data-sm]'), pl = e.target.closest('[data-sp]');
+  if (m) { const r = stk.rows[+m.dataset.sm]; r.now = Math.max(0, r.now - 1); renderStock(); }
+  if (pl) { const r = stk.rows[+pl.dataset.sp]; r.now = Math.min(100000, r.now + 1); renderStock(); }
+});
+$('#stk-list').addEventListener('change', (e) => {
+  const i = e.target.closest('[data-si]'); if (!i) return;
+  stk.rows[+i.dataset.si].now = Math.min(100000, Math.max(0, Math.floor(+i.value || 0))); renderStock();
+});
+$('#stk-save').addEventListener('click', async () => {
+  const btn = $('#stk-save'), msg = $('#stk-msg'), note = $('#stk-note').value.trim() || null;
+  const changed = stk.rows.filter((r) => r.now !== r.was);
+  btn.disabled = true; msg.textContent = 'Salvando…';
+  try {
+    for (const r of changed) { await rpc('stock_set', { p_product: stk.p.id, p_stock: r.now, p_note: note, p_color: r.color, p_size: r.size }); r.was = r.now; }
+    $('#stk-sheet').hidden = true; toast('Estoque atualizado');
+    await reloadCatalog(); loadProducts();
+  } catch (err) { msg.textContent = friendly(err); renderStock(); }
+});
 $('#p-new').addEventListener('click', () => openForm(null));
 
 /* ------- formulário de peça ------- */
