@@ -12,12 +12,14 @@ import { initHeader } from './ui/header.js';
 import { freeBarHTML } from './lib/shipping.js';
 import { orderPdf, pdfName, downloadBlob, uploadPdf, waOrderLink } from './lib/orderPdf.js';
 
-// Mercado Pago: liga sozinho quando o token estiver salvo no servidor (pagamento-criar { check })
-let MP_ONLINE = false;
+// Asaas (checkout transparente): liga sozinho quando a chave estiver salva no servidor (pagamento-criar { check }).
+// O cliente paga sem sair do site: Pix com QR Code na tela ou cartão de crédito digitado no nosso cartão.
+let PAY_ONLINE = false, MAX_PARC = 3, payCpf = '';
 const RETURN_ID = new URLSearchParams(location.search).get('pedido');
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let curTotal = 0;
 let catalog = [], eligible = false, addresses = [], addrId = null, ship = null, shipKey = '', shipOpts = [], quoteId = null;
 const find = (id) => catalog.find((p) => p.id === id);
 const delivery = () => document.querySelector('[name=delivery]:checked').value;
@@ -65,11 +67,19 @@ function renderPay() {
   const naLoja = document.querySelector('[data-only-pickup]');
   naLoja.hidden = !pickup;
   if (!pickup && pay() === 'Na loja') document.querySelector('[name=pay][value=Pix]').checked = true;
-  $('#card').hidden = pay() !== 'Cartão';
-  $('#pay-note').innerHTML = MP_ONLINE ? 'Você paga com segurança na próxima tela, pelo Mercado Pago.'
+  const card = pay() === 'Cartão', online = PAY_ONLINE && pay() !== 'Na loja';
+  const slot = $('#card-slot');
+  if (slot.dataset.mode !== String(PAY_ONLINE)) { slot.dataset.mode = String(PAY_ONLINE); slot.innerHTML = cardHTML(PAY_ONLINE); bindCard(slot); }
+  slot.hidden = !card;
+  slot.querySelector('.cf-addr')?.toggleAttribute('hidden', delivery() === 'entrega');
+  // CPF de quem paga: na entrega o da transportadora serve para o Pix; no cartão é o do titular
+  $('#pcpf-f').hidden = !online || (!card && delivery() === 'entrega');
+  $('#pcpf-f span').textContent = card ? 'CPF do titular do cartão' : 'CPF de quem paga';
+  $('#pay-note').innerHTML = online ? (card ? 'O pagamento é aprovado na hora e seus dados de cartão vão criptografados direto para o Asaas.'
+      : 'Ao confirmar, o QR Code do Pix aparece aqui mesmo: é só pagar no app do banco.')
     : pay() === 'Na loja' ? 'Separamos suas peças e você paga quando vier buscar.'
     : `Ao confirmar, suas peças ficam <b>reservadas por 48 horas</b> e enviamos o ${pay() === 'Pix' ? 'Pix' : 'link de pagamento seguro do cartão'} pelo WhatsApp.`;
-  document.querySelector('.trust-t').lastChild.textContent = MP_ONLINE ? 'Pagamento protegido pelo Mercado Pago' : 'Compra segura · pagamento pelo Mercado Pago';
+  document.querySelector('.trust-t').lastChild.textContent = PAY_ONLINE ? 'Pagamento protegido pelo Asaas' : 'Compra segura';
 }
 
 function renderSummary() {
@@ -108,6 +118,8 @@ function renderSummary() {
     ${eligible ? `<div class="gold"><dt>Primeira compra (−5%)</dt><dd>−${brl(disc)}</dd></div>` : !auth.user && list.length ? '<div class="hint"><dt>Crie sua conta e ganhe 5% na 1ª compra</dt><dd></dd></div>' : ''}
     <div><dt>${delivery() === 'entrega' ? `Frete${a && ship?.days ? ` <small>· ${esc(ship.days)}</small>` : ''}` : 'Retirada na loja'}</dt><dd>${shipTxt}</dd></div>
     <div class="t"><dt>Total</dt><dd>${brl(sub - disc + shipVal)}</dd></div>`;
+  curTotal = sub - disc + shipVal;
+  setParcelas($('#card-slot'), curTotal);
   return list;
 }
 
@@ -117,7 +129,7 @@ function refresh() {
   const go = $('#go');
   const needAddr = delivery() === 'entrega' && !addrId;
   go.disabled = !list.length || (auth.user && needAddr);
-  go.textContent = !auth.user ? 'Entrar para finalizar' : needAddr ? 'Cadastre o endereço de entrega' : MP_ONLINE ? 'Ir para o pagamento' : 'Confirmar pedido';
+  go.textContent = !auth.user ? 'Entrar para finalizar' : needAddr ? 'Cadastre o endereço de entrega' : !PAY_ONLINE || pay() === 'Na loja' ? 'Confirmar pedido' : pay() === 'Pix' ? 'Confirmar e gerar o Pix' : `Pagar ${brl(curTotal)}`;
   step(!auth.user ? 1 : needAddr ? 2 : 3);
 }
 
@@ -132,7 +144,8 @@ function cpfOk(c) {
   const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === +c[9] && dv(10) === +c[10];
 }
-$('#cpf')?.addEventListener('input', (e) => { const d = cpfDigits().slice(0, 11); e.target.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); });
+const cpfFmt = (v) => String(v || '').replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+document.addEventListener('input', (e) => { if (['cpf', 'pcpf', 'ps-cpf'].includes(e.target.id)) e.target.value = cpfFmt(e.target.value); });
 
 async function submit() {
   const msg = $('#msg'), go = $('#go');
@@ -141,6 +154,14 @@ async function submit() {
   const items = bag.items.filter((i) => find(i.id));
   const del = delivery();
   if (del === 'entrega' && !cpfOk(cpfDigits())) { msg.textContent = 'Digite um CPF válido de quem vai receber (a transportadora exige).'; $('#cpf').focus(); return; }
+  const online = PAY_ONLINE && pay() !== 'Na loja', isCard = pay() === 'Cartão';
+  let cardData = null;
+  if (online) {
+    const cpf = !$('#pcpf-f').hidden ? $('#pcpf').value.replace(/\D/g, '') : cpfDigits();
+    if (!cpfOk(cpf)) { msg.textContent = isCard ? 'Digite um CPF válido do titular do cartão.' : 'Digite um CPF válido de quem vai pagar.'; ($('#pcpf-f').hidden ? $('#cpf') : $('#pcpf')).focus(); return; }
+    payCpf = cpf;
+    if (isCard) { cardData = readCard($('#card-slot'), del === 'entrega'); if (cardData.err) { msg.textContent = cardData.err; cardData.el?.focus(); return; } }
+  }
   go.disabled = true; msg.textContent = 'Reservando suas peças…';
   const notes = [`Pagamento: ${pay()}`, $('#notes').value.trim()].filter(Boolean).join(' · ');
   const { data: o, error } = await supabase.rpc('place_order', {
@@ -149,12 +170,16 @@ async function submit() {
     p_quote_id: del === 'entrega' ? quoteId : null, p_document: del === 'entrega' ? cpfDigits() : null,
   });
   if (error) { msg.textContent = friendly(error); go.disabled = false; catalog = await loadCatalog({ fresh: true }); refresh(); return; }
-  // pagamento online: vai para a tela segura do Mercado Pago (Pix ou cartão)
-  if (MP_ONLINE && pay() !== 'Na loja') {
-    msg.textContent = 'Abrindo o pagamento seguro do Mercado Pago…';
-    const { data: mp } = await supabase.functions.invoke('pagamento-criar', { body: { order_id: o.id, back: new URL('checkout.html', location.href).href } });
-    if (mp?.url) { bag.clear(); location.href = mp.url; return; }
-    // se o Mercado Pago falhar, o pedido continua reservado e segue pelo WhatsApp
+  // pagamento online (Asaas, sem sair do site): Pix com QR Code na tela ou cartão aprovado na hora
+  if (online) {
+    bag.clear();
+    history.replaceState(null, '', `?pedido=${o.id}`); // recarregar a página volta para o pagamento deste pedido
+    if (!isCard) { payScreen(o, { metodo: 'pix' }); return; }
+    msg.textContent = 'Aprovando o pagamento no cartão…';
+    const r = await callPay({ order_id: o.id, metodo: 'cartao', cpf: payCpf, ...cardData });
+    if (r.pago) { showPaid(o); return; }
+    payScreen(o, { metodo: 'cartao', msg: payErr(r) }); // pedido continua reservado: tenta de novo ou paga no Pix
+    return;
   }
   const a = del === 'entrega' ? addresses.find((x) => x.id === addrId) : null;
   const lines = items.map((i) => `• ${i.qty}x ${find(i.id)?.name} (${[i.color, i.size].filter(Boolean).join(', ')})`);
@@ -188,39 +213,193 @@ async function submit() {
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// volta do Mercado Pago: checkout.html?pedido=<id>
-const MP_MSG = {
-  approved: ['Pagamento aprovado!', 'Recebemos seu pagamento. Já estamos separando suas peças.'],
-  pending: ['Aguardando o pagamento', 'Assim que o Mercado Pago confirmar (no Pix leva segundos), seu pedido muda para pago sozinho.'],
-  in_process: ['Pagamento em análise', 'O Mercado Pago está analisando o pagamento. Avisamos assim que for aprovado.'],
-  rejected: ['Pagamento não aprovado', 'Nada foi cobrado. Suas peças continuam reservadas: tente de novo com outro cartão ou pelo Pix.'],
-  cancelled: ['Pagamento cancelado', 'Nada foi cobrado. Suas peças continuam reservadas: você pode tentar de novo.'],
+// ---------- cartão (nosso cartão preto, que acompanha o que o cliente digita) ----------
+const BRANDS = [[/^(4011|4312|4389|4514|4576|5041|5066|5067|509|6277|6362|6363|650|6516|6550)/, 'ELO'], [/^(606282|3841)/, 'HIPERCARD'],
+  [/^3[47]/, 'AMEX'], [/^4/, 'VISA'], [/^(5[1-5]|2[2-7])/, 'MASTERCARD']];
+const brandOf = (n) => (BRANDS.find(([re]) => re.test(n)) || [, ''])[1];
+const luhn = (n) => { let s = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; } return n.length >= 13 && s % 10 === 0; };
+function cardHTML(fields) {
+  return `<div class="black-card" aria-hidden="true">
+      <div class="bc-top"><img src="/brand/vs-icon.svg" alt="" width="38" height="38"><span class="bc-brand"></span><span class="chip"></span></div>
+      <div class="bc-num">••••  ••••  ••••  ••••</div>
+      <div class="bc-foot"><span class="bc-name">NOME NO CARTÃO</span><span class="bc-exp">MM/AA</span></div>
+    </div>${fields ? `<div class="card-form">
+      <label class="lf cf-wide"><input name="cc-number" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder=" "><span>Número do cartão</span></label>
+      <label class="lf cf-wide"><input name="cc-name" autocomplete="cc-name" maxlength="60" placeholder=" " autocapitalize="characters"><span>Nome impresso no cartão</span></label>
+      <label class="lf"><input name="cc-exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder=" "><span>Validade (MM/AA)</span></label>
+      <label class="lf"><input name="cc-cvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder=" "><span>CVV</span></label>
+      <label class="lf sel cf-wide"><select name="cc-parc"></select><span>Parcelas</span></label>
+      <div class="cf-addr cf-wide">
+        <label class="lf"><input name="cc-cep" inputmode="numeric" maxlength="9" placeholder=" " autocomplete="postal-code"><span>CEP do titular</span></label>
+        <label class="lf"><input name="cc-numend" maxlength="10" placeholder=" "><span>Nº do endereço</span></label>
+      </div>
+    </div>` : ''}`;
+}
+function bindCard(root) {
+  const f = (n) => root.querySelector(`[name=${n}]`);
+  if (!f('cc-number')) return;
+  const paint = () => {
+    const n = f('cc-number').value.replace(/\D/g, '');
+    root.querySelector('.bc-num').textContent = (n + '•'.repeat(Math.max(0, 16 - n.length))).replace(/(.{4})(?=.)/g, '$1  ');
+    root.querySelector('.bc-brand').textContent = brandOf(n);
+    root.querySelector('.bc-name').textContent = f('cc-name').value.trim().toUpperCase() || 'NOME NO CARTÃO';
+    root.querySelector('.bc-exp').textContent = f('cc-exp').value || 'MM/AA';
+  };
+  f('cc-number').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '); paint(); });
+  f('cc-name').addEventListener('input', paint);
+  f('cc-exp').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4).replace(/^(\d{2})(\d)/, '$1/$2'); paint(); });
+  f('cc-cvv').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  f('cc-cep').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'); });
+}
+// parcelas sem juros, até MAX_PARC, com parcela mínima de R$ 5
+function setParcelas(root, total) {
+  const sel = root?.querySelector('[name=cc-parc]'); if (!sel || !total) return;
+  const cur = +sel.value || 1;
+  sel.innerHTML = Array.from({ length: MAX_PARC }, (_, k) => k + 1).filter((n) => n === 1 || total / n >= 5)
+    .map((n) => `<option value="${n}"${n === cur ? ' selected' : ''}>${n === 1 ? `À vista · ${brl(total)}` : `${n}x de ${brl(total / n)} sem juros`}</option>`).join('');
+}
+function readCard(root, temEndereco) {
+  const f = (n) => root.querySelector(`[name=${n}]`);
+  const numero = f('cc-number').value.replace(/\D/g, ''), nome = f('cc-name').value.trim();
+  const [mes, ano] = f('cc-exp').value.split('/'), cvv = f('cc-cvv').value;
+  if (!luhn(numero)) return { err: 'Confira o número do cartão.', el: f('cc-number') };
+  if (nome.length < 3) return { err: 'Digite o nome como está impresso no cartão.', el: f('cc-name') };
+  const fim = new Date(2000 + +ano, +mes, 1);
+  if (!(+mes >= 1 && +mes <= 12) || !ano || ano.length !== 2 || fim <= new Date()) return { err: 'Confira a validade do cartão (MM/AA).', el: f('cc-exp') };
+  if (cvv.length < 3) return { err: 'Digite o código de segurança (CVV).', el: f('cc-cvv') };
+  const out = { cartao: { nome, numero, mes, ano, cvv }, parcelas: +f('cc-parc').value || 1 };
+  if (!temEndereco) {
+    out.cep = f('cc-cep').value.replace(/\D/g, ''); out.numero_end = f('cc-numend').value.trim();
+    if (out.cep.length !== 8) return { err: 'Digite o CEP do titular do cartão.', el: f('cc-cep') };
+    if (!out.numero_end) return { err: 'Digite o número do endereço do titular.', el: f('cc-numend') };
+  }
+  return out;
+}
+
+// ---------- chamada ao servidor (Edge Function pagamento-criar) ----------
+const PAY_ERR = {
+  cpf_invalido: 'Confira o CPF.', cartao_incompleto: 'Confira os dados do cartão.', endereco_titular: 'Informe o CEP e o número do endereço do titular do cartão.',
+  pedido_expirado: 'A reserva deste pedido acabou. Fale com a gente no WhatsApp.', pedido_nao_pendente: 'Este pedido já foi pago ou encerrado.', entre_na_conta: 'Entre na sua conta para pagar.',
 };
-let polls = 0;
+async function callPay(body) {
+  const { data, error } = await supabase.functions.invoke('pagamento-criar', { body });
+  if (!error) return data || {};
+  let d = {}; try { d = await error.context.json(); } catch { /* sem corpo */ }
+  return { error: d.error || 'falha', msg: d.msg };
+}
+const payErr = (r) => r.error === 'cartao_recusado' ? `Cartão não aprovado${r.msg ? ` (${r.msg})` : ''}. Confira os dados, tente outro cartão ou pague no Pix.`
+  : PAY_ERR[r.error] || r.msg || 'Não foi possível processar o pagamento agora. Tente de novo ou fale com a gente no WhatsApp.';
+const waLink = (o) => `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(`Olá, VS Imports! Sobre o pedido #${o.number}.`)}`;
+
+// ---------- tela de pagamento do pedido (logo depois de reservar, ou ao voltar em ?pedido=<id>) ----------
+let payToken = 0;
+function payScreen(o, opt = {}) {
+  const token = ++payToken;
+  $('#co').hidden = true; step(4); document.body.classList.add('co-finished');
+  const done = $('#done'); done.hidden = false;
+  if (!payCpf && o.customer_document) payCpf = o.customer_document;
+  const tab = opt.metodo === 'cartao' ? 'cartao' : 'pix';
+  done.innerHTML = `<p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p><h1>Pagamento</h1>
+    <p>Suas peças estão reservadas por 48 horas. Pague sem sair do site:</p>
+    <div class="pay-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="pix" aria-selected="${tab === 'pix'}">Pix</button>
+      <button type="button" role="tab" data-tab="cartao" aria-selected="${tab === 'cartao'}">Cartão de crédito</button></div>
+    <div class="pay-pane" data-pane="pix"${tab === 'pix' ? '' : ' hidden'}><div class="pix-box" id="pix-box"></div></div>
+    <div class="pay-pane" data-pane="cartao"${tab === 'cartao' ? '' : ' hidden'}>
+      ${cardHTML(true)}
+      <label class="lf"><input id="ps-cpf" inputmode="numeric" maxlength="14" placeholder=" " value="${esc(cpfFmt(payCpf))}"><span>CPF do titular do cartão</span></label>
+      <button class="pill solid lg block" type="button" id="ps-pay">Pagar ${brl(+o.total)}</button></div>
+    <p class="co-msg" id="ps-msg" role="status" aria-live="polite">${esc(opt.msg || '')}</p>
+    <p class="small"><a href="${waLink(o)}" target="_blank" rel="noopener">Dúvidas? Fale com a gente no WhatsApp</a></p>`;
+  const pane = done.querySelector('[data-pane=cartao]');
+  bindCard(pane); setParcelas(pane, +o.total);
+  pane.querySelector('.cf-addr').hidden = o.delivery === 'entrega';
+  const msg = $('#ps-msg');
+  const pixGen = () => genPix(o, token);
+  done.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
+    done.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
+    done.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
+    msg.textContent = '';
+    if (b.dataset.tab === 'cartao' && !$('#ps-cpf').value && payCpf) $('#ps-cpf').value = cpfFmt(payCpf);
+    if (b.dataset.tab === 'pix' && !$('#pix-box').dataset.ok) pixGen();
+  }));
+  $('#ps-pay').onclick = async (e) => {
+    const cpf = $('#ps-cpf').value.replace(/\D/g, '');
+    if (!cpfOk(cpf)) { msg.textContent = 'Digite um CPF válido do titular do cartão.'; $('#ps-cpf').focus(); return; }
+    const c = readCard(pane, o.delivery === 'entrega'); if (c.err) { msg.textContent = c.err; c.el?.focus(); return; }
+    payCpf = cpf; e.target.disabled = true; msg.textContent = 'Aprovando o pagamento no cartão…';
+    const r = await callPay({ order_id: o.id, metodo: 'cartao', cpf, ...c });
+    if (r.pago) { showPaid(o); return; }
+    e.target.disabled = false; msg.textContent = payErr(r);
+    pane.querySelector('[name=cc-cvv]').value = '';
+  };
+  if (tab === 'pix') pixGen();
+  watchPaid(o, token);
+}
+async function genPix(o, token) {
+  const box = $('#pix-box');
+  if (!cpfOk(payCpf)) {
+    box.innerHTML = `<label class="lf"><input id="pix-cpf" inputmode="numeric" maxlength="14" placeholder=" "><span>CPF de quem paga</span></label>
+      <button class="pill solid lg block" type="button" id="pix-go">Gerar o Pix</button>`;
+    $('#pix-cpf').addEventListener('input', (e) => { e.target.value = cpfFmt(e.target.value); });
+    $('#pix-go').onclick = () => { const c = $('#pix-cpf').value.replace(/\D/g, ''); if (!cpfOk(c)) { $('#ps-msg').textContent = 'Digite um CPF válido.'; return; } payCpf = c; genPix(o, token); };
+    return;
+  }
+  box.innerHTML = '<p class="small">Gerando o QR Code do Pix…</p>';
+  const r = await callPay({ order_id: o.id, metodo: 'pix', cpf: payCpf });
+  if (token !== payToken) return;
+  if (r.pago) { showPaid(o); return; }
+  if (!r.pix) { box.innerHTML = `<p class="co-warn">${esc(payErr(r))}</p><button class="pill lg" type="button" id="pix-again">Tentar de novo</button>`; $('#pix-again').onclick = () => genPix(o, token); return; }
+  box.dataset.ok = '1';
+  box.innerHTML = `<img class="pix-qr" src="data:image/png;base64,${r.pix.img}" alt="QR Code do Pix" width="220" height="220">
+    <p class="small">Abra o app do banco, escolha <b>Pix → Ler QR Code</b> ou use o <b>Pix copia e cola</b>:</p>
+    <textarea class="pix-code" readonly rows="3">${esc(r.pix.code)}</textarea>
+    <button class="pill solid lg block" type="button" id="pix-copy">Copiar código do Pix</button>
+    <p class="pix-wait"><span class="dot"></span>Aguardando o pagamento: a confirmação aparece aqui sozinha.</p>`;
+  $('#pix-copy').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(r.pix.code); } catch { box.querySelector('.pix-code').select(); document.execCommand('copy'); }
+    e.target.textContent = 'Código copiado!'; setTimeout(() => { e.target.textContent = 'Copiar código do Pix'; }, 2500);
+  };
+}
+// o aviso do Asaas marca o pedido como pago no banco: confere a cada 4 s (por até 30 min)
+function watchPaid(o, token, n = 0) {
+  if (token !== payToken || n > 450) return;
+  setTimeout(async () => {
+    if (token !== payToken) return;
+    const { data } = await supabase.from('orders').select('status').eq('id', o.id).maybeSingle();
+    if (data && ['pago', 'separado', 'entregue'].includes(data.status)) showPaid(o); else watchPaid(o, token, n + 1);
+  }, 4000);
+}
+function showPaid(o) {
+  payToken++;
+  $('#co').hidden = true; step(4); document.body.classList.add('co-finished');
+  const done = $('#done'); done.hidden = false;
+  done.innerHTML = `<img src="${import.meta.env.BASE_URL}brand/vs-logo.svg" alt="" width="120" height="120">
+    <p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p><h1>Pagamento aprovado!</h1>
+    <p>Recebemos seu pagamento. Já estamos separando suas peças.</p>
+    <div class="done-act"><a class="pill lg" href="${waLink(o)}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
+    <p class="small">Acompanhe em <b>Minha conta → Meus pedidos</b>${o.delivery === 'entrega' ? '; o código de rastreio aparece lá quando a etiqueta for gerada' : '. Avisamos quando estiver pronto para retirar'}.
+      <a href="${STORE.vipGroup}" target="_blank" rel="noopener">Entre no grupo VIP</a> e receba as próximas ofertas antes de todo mundo.</p>`;
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// volta para um pedido: checkout.html?pedido=<id> (link de "Pagar agora" em Meus pedidos)
 async function showReturn() {
   $('#co').hidden = true; step(4); document.body.classList.add('co-finished');
   const done = $('#done'); done.hidden = false;
   if (!auth.user) { done.innerHTML = '<h1>Entre na sua conta</h1><p>Entre para ver a situação do seu pedido.</p><button class="pill solid lg" type="button" data-co-login="entrar">Entrar</button>'; return; }
-  const { data: o } = await supabase.from('orders').select('id, number, total, status, mp_status, delivery').eq('id', RETURN_ID).maybeSingle();
+  const { data: o } = await supabase.from('orders').select('id, number, total, status, delivery, customer_document').eq('id', RETURN_ID).maybeSingle();
   if (!o) { done.innerHTML = '<h1>Pedido não encontrado</h1><p><a href="./">Voltar para a loja</a></p>'; return; }
-  const hint = new URLSearchParams(location.search).get('collection_status') || new URLSearchParams(location.search).get('status');
-  const key = o.status === 'pago' || o.status === 'separado' || o.status === 'entregue' ? 'approved'
-    : o.status === 'cancelado' ? 'expired' : o.mp_status || (hint === 'approved' ? 'pending' : hint) || 'pending';
-  const [t, d] = key === 'expired' ? ['Pedido expirado', 'A reserva de 48 horas acabou e as peças voltaram para a loja. Fale com a gente no WhatsApp.'] : MP_MSG[key] || MP_MSG.pending;
-  const retry = o.status === 'pendente' && ['rejected', 'cancelled', 'pending'].includes(key);
-  done.innerHTML = `<img src="${import.meta.env.BASE_URL}brand/vs-logo.svg" alt="" width="120" height="120">
-    <p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p><h1>${t}</h1><p>${d}</p>
-    <div class="done-act">${retry ? '<button class="pill solid lg" type="button" id="mp-retry">Pagar agora</button>' : ''}
-      <a class="pill lg" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(`Olá, VS Imports! Sobre o pedido #${o.number}.`)}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
-    <p class="small" id="mp-msg" role="status" aria-live="polite"></p>
-    <p class="small">Acompanhe em <b>Minha conta → Meus pedidos</b>${o.delivery === 'entrega' ? '; o código de rastreio aparece lá quando a etiqueta for gerada' : ''}.</p>`;
-  $('#mp-retry')?.addEventListener('click', async (e) => {
-    e.target.disabled = true; $('#mp-msg').textContent = 'Abrindo o Mercado Pago…';
-    const { data: mp } = await supabase.functions.invoke('pagamento-criar', { body: { order_id: o.id, back: new URL('checkout.html', location.href).href } });
-    if (mp?.url) location.href = mp.url; else { e.target.disabled = false; $('#mp-msg').textContent = 'Não foi possível abrir o pagamento agora. Fale com a gente no WhatsApp.'; }
-  });
-  // o aviso do Mercado Pago pode chegar alguns segundos depois: confere de novo por até 1 minuto
-  if (o.status === 'pendente' && polls++ < 15) setTimeout(showReturn, 4000);
+  await payReady;
+  if (['pago', 'separado', 'entregue'].includes(o.status)) { showPaid(o); return; }
+  if (o.status === 'cancelado' || !PAY_ONLINE) {
+    done.innerHTML = `<p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p>
+      <h1>${o.status === 'cancelado' ? 'Pedido expirado' : 'Pedido reservado'}</h1>
+      <p>${o.status === 'cancelado' ? 'A reserva de 48 horas acabou e as peças voltaram para a loja.' : 'Combine o pagamento com a gente pelo WhatsApp.'}</p>
+      <div class="done-act"><a class="pill solid lg" href="${waLink(o)}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>`;
+    return;
+  }
+  payScreen(o, { metodo: 'pix' });
 }
 
 async function onAuth() {
@@ -241,7 +420,8 @@ $('#go').addEventListener('click', submit);
 
 renderFooter(undefined, { home: './' });
 initHeader();
-if (hasSupabase) supabase.functions.invoke('pagamento-criar', { body: { check: true } }).then(({ data }) => { MP_ONLINE = !!data?.online; refresh(); }).catch(() => {});
+const payReady = hasSupabase ? supabase.functions.invoke('pagamento-criar', { body: { check: true } })
+  .then(({ data }) => { PAY_ONLINE = !!data?.online; MAX_PARC = data?.parcelas || 3; refresh(); }).catch(() => {}) : Promise.resolve();
 catalog = await loadCatalog();
 refresh();
 initAuth().then(() => auth.on(() => onAuth()));

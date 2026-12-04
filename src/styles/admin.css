@@ -402,3 +402,5 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .mp-st { font-weight: 600; color: #8a6d1f; }
 .mp-st.mp-approved { color: #1f7a4d; }
 .mp-st.mp-rejected, .mp-st.mp-cancelled, .mp-st.mp-refunded, .mp-st.mp-charged_back { color: #c0392b; }
+.mp-st.as-RECEIVED, .mp-st.as-CONFIRMED, .mp-st.as-RECEIVED_IN_CASH { color: #1f7a4d; }
+.mp-st.as-OVERDUE, .mp-st.as-REFUNDED, .mp-st.as-REFUND_REQUESTED, .mp-st.as-REFUND_IN_PROGRESS, .mp-st.as-CHARGEBACK_REQUESTED, .mp-st.as-CHARGEBACK_DISPUTE { color: #c0392b; }

@@ -1,48 +1,67 @@
-// Avisos do Mercado Pago. Não confia no conteúdo do aviso: pega só o id do pagamento e consulta
-// o Mercado Pago direto. Pagamento aprovado + valor certo + pedido pendente => pedido "pago".
+// Avisos do Asaas (Integrações → Webhooks). Confere o token do aviso e não confia no conteúdo:
+// pega só o id da cobrança e consulta o Asaas direto. Pago + valor certo + pedido pendente => pedido "pago".
+// Sempre responde 200 (com erro o Asaas pausa a fila de avisos).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const TOKEN = Deno.env.get('MP_ACCESS_TOKEN') || '';
-const TYPE: Record<string, string> = { credit_card: 'credito', debit_card: 'debito', prepaid_card: 'debito', bank_transfer: 'pix', account_money: 'pix' };
+const KEY = Deno.env.get('ASAAS_API_KEY') || '';
+const HOOK = Deno.env.get('ASAAS_WEBHOOK_TOKEN') || '';
+const API = KEY.includes('_hmlg_') ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
+const TYPE: Record<string, string> = { PIX: 'pix', CREDIT_CARD: 'credito', DEBIT_CARD: 'debito' };
+const get = async (path: string) => {
+  const r = await fetch(API + path, { headers: { access_token: KEY, 'User-Agent': 'VS-Imports-Site' } });
+  return r.ok ? r.json() : null;
+};
+const ok = (t = 'ok') => new Response(t, { status: 200 });
 
 Deno.serve(async (req) => {
-  if (req.method !== 'POST') return new Response('ok');
+  if (req.method !== 'POST') return ok();
   try {
-    const url = new URL(req.url);
+    if (!HOOK || req.headers.get('asaas-access-token') !== HOOK) return new Response('token', { status: 401 });
     const body = await req.json().catch(() => ({}));
-    const type = body.type || body.topic || url.searchParams.get('type') || url.searchParams.get('topic');
-    const id = String(body?.data?.id || url.searchParams.get('data.id') || url.searchParams.get('id') || '').replace(/\D/g, '').slice(0, 30);
-    if (type !== 'payment' || !id || !TOKEN) return new Response('ignorado', { status: 200 });
+    const id = String(body?.payment?.id || '').replace(/[^\w-]/g, '').slice(0, 40);
+    if (!String(body.event || '').startsWith('PAYMENT_') || !id || !KEY) return ok('ignorado');
 
-    const r = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
-    if (!r.ok) return new Response('desconhecido', { status: 200 });
-    const p = await r.json();
+    const p = await get(`/payments/${id}`);
+    if (!p) return ok('desconhecido');
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const { data: o } = await admin.from('orders').select('id, status, total, notes, mp_payment_id').eq('id', String(p.external_reference || '')).maybeSingle();
-    if (!o) return new Response('sem pedido', { status: 200 });
-    // pedido já resolvido por outro pagamento: não sobrescreve; se for um 2º pagamento aprovado, avisa a loja
-    if (o.status !== 'pendente' && o.mp_payment_id && o.mp_payment_id !== String(p.id)) {
-      if (p.status === 'approved' && !String(o.notes || '').includes(String(p.id))) {
-        await admin.from('orders').update({ notes: [o.notes, `ATENÇÃO: pagamento ${p.id} em duplicidade. Estorne no Mercado Pago.`].filter(Boolean).join(' · ') }).eq('id', o.id);
+    const { data: o } = await admin.from('orders').select('id, status, total, notes, asaas_payment_id, asaas_installment_id').eq('id', String(p.externalReference || '')).maybeSingle();
+    if (!o) return ok('sem pedido');
+
+    // parcelado: as outras parcelas são do mesmo pagamento, não mexem no pedido
+    const mesmoParcelamento = !!p.installment && p.installment === o.asaas_installment_id;
+    if (mesmoParcelamento && p.id !== o.asaas_payment_id) return ok();
+    const pago = PAGO.includes(p.status);
+    // pedido já resolvido por outra cobrança: não sobrescreve; se for um 2º pagamento, avisa a loja
+    if (o.status !== 'pendente' && o.asaas_payment_id && o.asaas_payment_id !== p.id && !mesmoParcelamento) {
+      if (pago && !String(o.notes || '').includes(p.id)) {
+        await admin.from('orders').update({ notes: [o.notes, `ATENÇÃO: pagamento ${p.id} em duplicidade. Estorne no Asaas.`].filter(Boolean).join(' · ') }).eq('id', o.id);
       }
-      return new Response('ok', { status: 200 });
+      return ok();
     }
 
-    const upd: Record<string, unknown> = { mp_payment_id: String(p.id), mp_status: p.status };
-    const valorOk = Number(p.transaction_amount) + 0.01 >= Number(o.total);
-    if (p.status === 'approved') {
+    // valor pago: no parcelado soma todas as parcelas
+    let valor = Number(p.value);
+    if (p.installment) {
+      const list = await get(`/payments?installment=${encodeURIComponent(p.installment)}&limit=50`);
+      if (list?.data?.length) valor = list.data.reduce((s: number, x: { value: number }) => s + Number(x.value), 0);
+    }
+    const valorOk = valor + 0.01 >= Number(o.total);
+    const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status };
+    if (pago) {
       if (o.status === 'pendente' && valorOk) {
-        Object.assign(upd, { status: 'pago', paid_at: p.date_approved || new Date().toISOString(), payment: TYPE[p.payment_type_id] || 'pix' });
-      } else if (o.status === 'cancelado') {
-        upd.notes = [o.notes, `ATENÇÃO: pagamento ${p.id} aprovado depois do pedido expirar. Confira o estoque ou estorne no Mercado Pago.`].filter(Boolean).join(' · ');
-      } else if (!valorOk) {
-        upd.notes = [o.notes, `ATENÇÃO: pagamento ${p.id} com valor diferente do pedido. Confira no Mercado Pago.`].filter(Boolean).join(' · ');
+        Object.assign(upd, { status: 'pago', paid_at: p.clientPaymentDate || p.confirmedDate || new Date().toISOString() });
+        if (TYPE[p.billingType]) upd.payment = TYPE[p.billingType];
+      } else if (o.status === 'cancelado' && !String(o.notes || '').includes(p.id)) {
+        upd.notes = [o.notes, `ATENÇÃO: pagamento ${p.id} recebido depois do pedido expirar. Confira o estoque ou estorne no Asaas.`].filter(Boolean).join(' · ');
+      } else if (!valorOk && !String(o.notes || '').includes(p.id)) {
+        upd.notes = [o.notes, `ATENÇÃO: pagamento ${p.id} com valor diferente do pedido. Confira no Asaas.`].filter(Boolean).join(' · ');
       }
     }
     await admin.from('orders').update(upd).eq('id', o.id);
-    return new Response('ok', { status: 200 });
+    return ok();
   } catch (e) {
     console.error(e);
-    return new Response('erro', { status: 200 });
+    return ok('erro');
   }
 });

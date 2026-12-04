@@ -1,6 +1,10 @@
-// Cria o pagamento do pedido no Mercado Pago (Checkout Pro) e devolve o link da tela de pagamento.
+// Checkout transparente do Asaas: o cliente paga sem sair do site.
+//  { check: true }                       -> diz se o Asaas está ligado (chave salva no servidor)
+//  { order_id, metodo: 'pix', cpf }      -> cria (ou reaproveita) a cobrança Pix e devolve o QR Code e o copia e cola
+//  { order_id, metodo: 'cartao', cpf, parcelas, cartao: { nome, numero, mes, ano, cvv }, cep?, numero_end? }
+//                                        -> cobra o cartão na hora; aprovado => pedido "pago"
 // O valor vem do pedido no banco (já conferido pelo place_order), nunca do navegador.
-// { check: true } só responde se o Mercado Pago está ligado (token salvo no servidor).
+// Os dados do cartão só passam por aqui a caminho do Asaas: nunca são gravados nem escritos no log.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const cors = {
@@ -9,58 +13,119 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-const TOKEN = Deno.env.get('MP_ACCESS_TOKEN') || '';
-const SITE = (Deno.env.get('SITE_URL') || '').replace(/\/$/, '');
-const HOURS = 47; // o pedido expira em 48 h: o link de pagamento vence antes
+const KEY = Deno.env.get('ASAAS_API_KEY') || '';
+const TESTE = KEY.includes('_hmlg_'); // chave de sandbox ($aact_hmlg_…)
+const API = TESTE ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+const HOURS = 47; // o pedido expira em 48 h
+const MAX_PARCELAS = 3;
+const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
+
+const asaas = async (path: string, init: RequestInit = {}) => {
+  const r = await fetch(API + path, { ...init, headers: { access_token: KEY, 'Content-Type': 'application/json', 'User-Agent': 'VS-Imports-Site', ...(init.headers || {}) } });
+  return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
+};
+const erroAsaas = (d: { errors?: { description?: string }[] }) => String(d?.errors?.[0]?.description || '').slice(0, 200);
+const cpfValido = (c: string) => {
+  if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = (n: number) => { let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +c[9] && dv(10) === +c[10];
+};
+// vencimento no fuso de Brasília: amanhã (Pix e cartão compensam na hora)
+const amanha = () => new Date(Date.now() - 3 * 3600e3 + 24 * 3600e3).toISOString().slice(0, 10);
+const so = (v: unknown, n: number) => String(v ?? '').replace(/\D/g, '').slice(0, n);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const body = await req.json().catch(() => ({}));
-    if (body.check) return json({ online: !!TOKEN, teste: TOKEN.startsWith('TEST-') });
-    if (!TOKEN) return json({ error: 'mp_sem_token' }, 400);
+    if (body.check) return json({ online: !!KEY, teste: TESTE, parcelas: MAX_PARCELAS });
+    if (!KEY) return json({ error: 'asaas_sem_chave' }, 400);
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
     const { data: who } = await admin.auth.getUser(jwt);
     const user = who?.user; if (!user) return json({ error: 'entre_na_conta' }, 401);
 
-    const { data: o } = await admin.from('orders').select('id, number, total, status, created_at, customer_name, order_items(name, qty)')
+    const { data: o } = await admin.from('orders')
+      .select('id, number, total, status, created_at, customer_name, customer_phone, customer_document, shipping_address, asaas_payment_id, order_items(name, qty)')
       .eq('id', String(body.order_id || '')).eq('user_id', user.id).maybeSingle();
     if (!o) return json({ error: 'pedido_nao_encontrado' }, 404);
     if (o.status !== 'pendente') return json({ error: 'pedido_nao_pendente', status: o.status }, 400);
     const expira = new Date(new Date(o.created_at).getTime() + HOURS * 3600e3);
     if (expira < new Date(Date.now() + 10 * 60e3)) return json({ error: 'pedido_expirado' }, 400);
 
-    // volta para o site de onde o cliente veio (ou o SITE_URL)
-    // (aceita a página enviada pelo navegador só se for do mesmo site que fez a chamada)
-    const origin = req.headers.get('origin') || '';
-    const page = String(body.back || '').split('?')[0];
-    const base = /^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin) && page.startsWith(origin + '/') && page.endsWith('/checkout.html') ? page
-      : `${SITE}/checkout.html`;
-    const back = `${base}?pedido=${o.id}`;
-    const pref = {
-      items: [{ id: o.id, title: `Pedido #${o.number} · VS Imports`, quantity: 1, currency_id: 'BRL', unit_price: Number(o.total),
-        description: o.order_items.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`).join(', ').slice(0, 250) }],
-      payer: { email: user.email, name: String(o.customer_name || '').slice(0, 60) || undefined },
-      external_reference: o.id,
-      notification_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/pagamento-webhook`,
-      back_urls: { success: back, pending: back, failure: back },
-      auto_return: 'approved',
-      // sem boleto (demora dias e a reserva é de 48 h); cartão em até 3x
-      payment_methods: { excluded_payment_types: [{ id: 'ticket' }], installments: 3 },
-      expires: true, expiration_date_from: new Date().toISOString(), expiration_date_to: expira.toISOString(),
-      date_of_expiration: expira.toISOString(),
-      statement_descriptor: 'VS IMPORTS',
+    const cartao = body.metodo === 'cartao';
+    const billingType = cartao ? 'CREDIT_CARD' : 'PIX';
+    const antiga = o.asaas_payment_id ? await asaas(`/payments/${encodeURIComponent(o.asaas_payment_id)}`) : null;
+    if (antiga?.ok && PAGO.includes(antiga.data.status)) return json({ ok: true, status: antiga.data.status, pago: true });
+
+    // Pix já gerado e ainda aberto: devolve o mesmo QR Code (evita cobrança em dobro)
+    if (!cartao && antiga?.ok && !antiga.data.deleted && antiga.data.status === 'PENDING' && antiga.data.billingType === 'PIX') {
+      const qr = await asaas(`/payments/${antiga.data.id}/pixQrCode`);
+      if (qr.ok && qr.data.payload) return json({ ok: true, status: 'PENDING', pix: { img: qr.data.encodedImage, code: qr.data.payload, expira: qr.data.expirationDate } });
+    }
+
+    // cliente do Asaas (CPF obrigatório para cobrar)
+    const cpf = so(body.cpf || o.customer_document, 11);
+    if (!cpfValido(cpf)) return json({ error: 'cpf_invalido' }, 400);
+    const { data: prof } = await admin.from('profiles').select('asaas_customer_id, full_name, phone').eq('id', user.id).maybeSingle();
+    const phone = so(o.customer_phone || prof?.phone, 13).replace(/^55(?=\d{10,11}$)/, '');
+    let customer = prof?.asaas_customer_id || '';
+    if (customer) {
+      const c = await asaas(`/customers/${encodeURIComponent(customer)}`);
+      if (!c.ok || c.data.deleted || String(c.data.cpfCnpj || '') !== cpf) customer = '';
+    }
+    if (!customer) customer = (await asaas(`/customers?cpfCnpj=${cpf}&limit=1`)).data?.data?.[0]?.id || '';
+    if (!customer) {
+      const c = await asaas('/customers', { method: 'POST', body: JSON.stringify({
+        name: String(o.customer_name || prof?.full_name || user.email).slice(0, 100), cpfCnpj: cpf, email: user.email,
+        mobilePhone: phone || undefined, externalReference: user.id, notificationDisabled: true,
+      }) });
+      if (!c.ok || !c.data.id) { console.error('asaas cliente', c.status, JSON.stringify(c.data).slice(0, 400)); return json({ error: 'asaas_falhou', msg: erroAsaas(c.data) }, 502); }
+      customer = c.data.id;
+    }
+    if (customer !== prof?.asaas_customer_id) await admin.from('profiles').update({ asaas_customer_id: customer }).eq('id', user.id);
+
+    const total = Number(o.total);
+    const cobranca: Record<string, unknown> = {
+      customer, billingType, dueDate: amanha(), externalReference: o.id,
+      description: `Pedido #${o.number} · VS Imports: ${o.order_items.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`).join(', ')}`.slice(0, 500),
     };
-    const r = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json', 'X-Idempotency-Key': crypto.randomUUID() },
-      body: JSON.stringify(pref),
-    });
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok || !out.init_point) { console.error('mp preference', r.status, JSON.stringify(out).slice(0, 400)); return json({ error: 'mp_falhou' }, 502); }
-    await admin.from('orders').update({ mp_preference_id: out.id }).eq('id', o.id);
-    return json({ ok: true, url: TOKEN.startsWith('TEST-') ? out.sandbox_init_point || out.init_point : out.init_point });
+
+    if (cartao) {
+      const k = body.cartao || {};
+      const numero = so(k.numero, 19), mes = so(k.mes, 2).padStart(2, '0'), ano = so(k.ano, 4), cvv = so(k.cvv, 4);
+      const nome = String(k.nome || '').trim().slice(0, 100);
+      if (!nome || numero.length < 13 || !+mes || +mes > 12 || ano.length < 2 || cvv.length < 3) return json({ error: 'cartao_incompleto' }, 400);
+      const addr = (o.shipping_address || {}) as Record<string, unknown>;
+      const cep = so(body.cep || addr.cep, 8), nEnd = String(body.numero_end || addr.number || '').trim().slice(0, 10);
+      if (cep.length !== 8 || !nEnd) return json({ error: 'endereco_titular' }, 400);
+      const parcelas = Math.min(MAX_PARCELAS, Math.max(1, Math.floor(Number(body.parcelas) || 1)));
+      if (parcelas > 1) Object.assign(cobranca, { installmentCount: parcelas, totalValue: total }); else cobranca.value = total;
+      cobranca.creditCard = { holderName: nome, number: numero, expiryMonth: mes, expiryYear: ano.length === 2 ? '20' + ano : ano, ccv: cvv };
+      cobranca.creditCardHolderInfo = { name: nome, email: user.email, cpfCnpj: cpf, postalCode: cep, addressNumber: nEnd, mobilePhone: phone || undefined, phone: phone || undefined };
+      cobranca.remoteIp = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || undefined;
+      // um Pix aberto do mesmo pedido sai do ar antes de cobrar no cartão
+      if (antiga?.ok && !antiga.data.deleted && antiga.data.status === 'PENDING') await asaas(`/payments/${antiga.data.id}`, { method: 'DELETE' });
+    } else {
+      cobranca.value = total;
+    }
+
+    const r = await asaas('/payments', { method: 'POST', body: JSON.stringify(cobranca) });
+    if (!r.ok || !r.data.id) {
+      // recusa do cartão ou dado inválido: devolve a explicação do Asaas (nunca o que foi digitado)
+      console.error('asaas cobrança', billingType, r.status, erroAsaas(r.data));
+      return json({ error: cartao ? 'cartao_recusado' : 'asaas_falhou', msg: erroAsaas(r.data) }, 402);
+    }
+    const p = r.data;
+    const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status, asaas_invoice_url: p.invoiceUrl || null };
+    if (cartao && PAGO.includes(p.status)) Object.assign(upd, { status: 'pago', payment: 'credito', paid_at: new Date().toISOString() });
+    await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
+
+    if (cartao) return json({ ok: true, status: p.status, pago: PAGO.includes(p.status) });
+    const qr = await asaas(`/payments/${p.id}/pixQrCode`);
+    if (!qr.ok || !qr.data.payload) { console.error('asaas pix', qr.status, erroAsaas(qr.data)); return json({ error: 'asaas_falhou', msg: erroAsaas(qr.data) }, 502); }
+    return json({ ok: true, status: p.status, pix: { img: qr.data.encodedImage, code: qr.data.payload, expira: qr.data.expirationDate } });
   } catch (e) {
     console.error(e);
     return json({ error: 'falha_pagamento' }, 500);

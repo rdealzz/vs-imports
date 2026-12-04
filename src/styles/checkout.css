@@ -137,3 +137,38 @@
 .ship-opts .opt span { flex: 1; }
 .ship-opts .sp { font-variant-numeric: tabular-nums; } .ship-opts .free { font-style: normal; color: #9ad48f; }
 .cpf-f { max-width: 420px; }
+
+/* ---------- checkout transparente (Asaas): cartão, parcelas e Pix na tela ---------- */
+.bc-top { gap: 10px; }
+.bc-brand { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: rgba(233, 223, 201, .85); }
+.bc-name { max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; max-width: 520px; }
+.card-form .cf-wide { grid-column: 1 / -1; }
+.cf-addr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cf-addr[hidden] { display: none; }
+.pcpf-f { margin-top: 12px; max-width: 420px; }
+.pcpf-f[hidden] { display: none; }
+.co-done .lf { width: 100%; max-width: 420px; text-align: left; margin-top: 12px; }
+.co-done .lf input, .co-done .lf select { width: 100%; min-height: 54px; padding: 22px 14px 8px; border: 1px solid var(--line-d); border-radius: 12px; background: rgba(255, 255, 255, .04); color: var(--on-night); font: inherit; font-size: 16px; }
+.co-done .lf > span { position: absolute; left: 15px; top: 17px; color: var(--ink-d); font-size: 15px; pointer-events: none; transition: transform .2s, font-size .2s, color .2s; transform-origin: left; }
+.co-done .lf input:focus, .co-done .lf select:focus { outline: none; border-color: var(--gold); }
+.co-done .lf input:is(:focus, :not(:placeholder-shown)) + span, .co-done .lf.sel > span { transform: translateY(-10px); font-size: 12px; color: var(--gold); }
+.co-done .lf select { appearance: none; }
+.co-done .black-card { margin: 18px auto 4px; }
+.co-done .card-form { margin: 14px auto 0; width: 100%; max-width: 420px; }
+.co-done .card-form .lf { margin-top: 0; }
+.co-done .pill.block { width: 100%; max-width: 420px; margin: 16px 0 0; }
+.co-done .co-msg:empty { display: none; }
+.pay-tabs { display: inline-flex; gap: 4px; padding: 4px; margin: 14px 0 4px; border: 1px solid var(--line-d); border-radius: 999px; }
+.pay-tabs button { border: 0; background: none; color: var(--ink-d); font: inherit; font-size: 14px; padding: 9px 18px; border-radius: 999px; cursor: pointer; }
+.pay-tabs button[aria-selected="true"] { background: var(--gold-grad); color: #111; }
+.pay-pane { width: 100%; display: grid; justify-items: center; }
+.pay-pane[hidden] { display: none; }
+.pix-box { width: 100%; max-width: 420px; display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
+.pix-qr { background: #fff; padding: 10px; border-radius: 14px; width: 220px; height: 220px; }
+.pix-code { width: 100%; resize: none; padding: 12px; border-radius: 12px; border: 1px solid var(--line-d); background: rgba(255, 255, 255, .04); color: var(--on-night); font: 12px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; }
+.pix-box .pill.block { margin-top: 4px; }
+.pix-wait { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-d); }
+.pix-wait .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); animation: pixpulse 1.2s ease-in-out infinite; }
+@keyframes pixpulse { 50% { opacity: .25; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .pix-wait .dot { animation: none; } }
