@@ -5,11 +5,24 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const KEY = Deno.env.get('ASAAS_API_KEY') || '';
 const HOOK = Deno.env.get('ASAAS_WEBHOOK_TOKEN') || '';
-const API = KEY.includes('_hmlg_') ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+const PROD = 'https://api.asaas.com/v3', SBX = 'https://api-sandbox.asaas.com/v3';
+// ambiente da chave: ASAAS_ENV (sandbox|producao), o formato da chave ou, sem pista, testando nos dois
+let API = '', CONECTADO = false;
+async function base() {
+  if (API) return API;
+  const env = (Deno.env.get('ASAAS_ENV') || '').toLowerCase();
+  const hdr = { access_token: KEY, 'User-Agent': 'VS-Imports-Site' };
+  const opcoes = env.startsWith('prod') ? [PROD] : env.startsWith('sand') ? [SBX] : KEY.includes('_hmlg_') ? [SBX] : KEY.includes('_prod_') ? [PROD] : [PROD, SBX];
+  for (const b of opcoes) {
+    const r = await fetch(`${b}/customers?limit=1`, { headers: hdr }).catch(() => null);
+    if (r?.ok) { CONECTADO = true; return (API = b); }
+  }
+  return opcoes[0]; // não conectou: tenta de novo na próxima chamada
+}
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
 const TYPE: Record<string, string> = { PIX: 'pix', CREDIT_CARD: 'credito', DEBIT_CARD: 'debito' };
 const get = async (path: string) => {
-  const r = await fetch(API + path, { headers: { access_token: KEY, 'User-Agent': 'VS-Imports-Site' } });
+  const r = await fetch((await base()) + path, { headers: { access_token: KEY, 'User-Agent': 'VS-Imports-Site' } });
   return r.ok ? r.json() : null;
 };
 const ok = (t = 'ok') => new Response(t, { status: 200 });

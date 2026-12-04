@@ -23,7 +23,8 @@ O cliente paga **sem sair do site**, no nosso layout:
 
 1. ✅ Já feito em 04/12/2026: migration `asaas` aplicada e as duas Edge Functions publicadas
    (`pagamento-webhook` com **verify JWT desligado**: quem chama é o Asaas).
-2. Conta de testes: https://sandbox.asaas.com → **Integrações → Chaves de API** → gerar a chave (começa com `$aact_hmlg_`).
+2. **Integrações → Chaves de API** no Asaas (produção ou sandbox). O servidor descobre sozinho de qual ambiente é a chave
+   (testa a conexão); para forçar, salve também o secret `ASAAS_ENV` = `producao` ou `sandbox`.
 3. Supabase → **Edge Functions → Secrets** (a própria pessoa cola, nunca no chat/WhatsApp/código):
    - `ASAAS_API_KEY` = a chave
    - `ASAAS_WEBHOOK_TOKEN` = uma senha longa inventada (a mesma do passo 4)

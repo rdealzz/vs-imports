@@ -457,7 +457,7 @@ $('#go').addEventListener('click', submit);
 renderFooter(undefined, { home: './' });
 initHeader();
 const payReady = hasSupabase ? supabase.functions.invoke('pagamento-criar', { body: { check: true } })
-  .then(({ data }) => { PAY_ONLINE = !!data?.online; MAX_PARC = data?.parcelas || 3; refresh(); }).catch(() => {}) : Promise.resolve();
+  .then(({ data }) => { PAY_ONLINE = !!data?.online && data?.conectado !== false; MAX_PARC = data?.parcelas || 3; refresh(); }).catch(() => {}) : Promise.resolve();
 catalog = await loadCatalog();
 refresh();
 initAuth().then(() => auth.on(() => onAuth()));

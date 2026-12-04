@@ -14,14 +14,26 @@ const cors = {
 };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const KEY = Deno.env.get('ASAAS_API_KEY') || '';
-const TESTE = KEY.includes('_hmlg_'); // chave de sandbox ($aact_hmlg_…)
-const API = TESTE ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+const PROD = 'https://api.asaas.com/v3', SBX = 'https://api-sandbox.asaas.com/v3';
+// ambiente da chave: ASAAS_ENV (sandbox|producao), o formato da chave ou, sem pista, testando nos dois
+let API = '', CONECTADO = false;
+async function base() {
+  if (API) return API;
+  const env = (Deno.env.get('ASAAS_ENV') || '').toLowerCase();
+  const hdr = { access_token: KEY, 'User-Agent': 'VS-Imports-Site' };
+  const opcoes = env.startsWith('prod') ? [PROD] : env.startsWith('sand') ? [SBX] : KEY.includes('_hmlg_') ? [SBX] : KEY.includes('_prod_') ? [PROD] : [PROD, SBX];
+  for (const b of opcoes) {
+    const r = await fetch(`${b}/customers?limit=1`, { headers: hdr }).catch(() => null);
+    if (r?.ok) { CONECTADO = true; return (API = b); }
+  }
+  return opcoes[0]; // não conectou: tenta de novo na próxima chamada
+}
 const HOURS = 47; // o pedido expira em 48 h
 const MAX_PARCELAS = 3;
 const PAGO = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'];
 
 const asaas = async (path: string, init: RequestInit = {}) => {
-  const r = await fetch(API + path, { ...init, headers: { access_token: KEY, 'Content-Type': 'application/json', 'User-Agent': 'VS-Imports-Site', ...(init.headers || {}) } });
+  const r = await fetch((await base()) + path, { ...init, headers: { access_token: KEY, 'Content-Type': 'application/json', 'User-Agent': 'VS-Imports-Site', ...(init.headers || {}) } });
   return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
 };
 const erroAsaas = (d: { errors?: { description?: string }[] }) => String(d?.errors?.[0]?.description || '').slice(0, 200);
@@ -38,7 +50,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const body = await req.json().catch(() => ({}));
-    if (body.check) return json({ online: !!KEY, teste: TESTE, parcelas: MAX_PARCELAS });
+    if (body.check) { const b = KEY ? await base() : ''; return json({ online: !!KEY, conectado: CONECTADO, teste: b === SBX, parcelas: MAX_PARCELAS }); }
     if (!KEY) return json({ error: 'asaas_sem_chave' }, 400);
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
