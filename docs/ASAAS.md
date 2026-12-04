@@ -21,7 +21,7 @@ O cliente paga **sem sair do site**, no nosso layout:
 
 ## Para ligar (sandbox primeiro)
 
-1. Aplicar a migration `20261204000100_asaas.sql` e publicar as duas Edge Functions
+1. ✅ Já feito em 04/12/2026: migration `asaas` aplicada e as duas Edge Functions publicadas
    (`pagamento-webhook` com **verify JWT desligado**: quem chama é o Asaas).
 2. Conta de testes: https://sandbox.asaas.com → **Integrações → Chaves de API** → gerar a chave (começa com `$aact_hmlg_`).
 3. Supabase → **Edge Functions → Secrets** (a própria pessoa cola, nunca no chat/WhatsApp/código):

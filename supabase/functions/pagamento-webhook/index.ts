@@ -32,6 +32,8 @@ Deno.serve(async (req) => {
     const mesmoParcelamento = !!p.installment && p.installment === o.asaas_installment_id;
     if (mesmoParcelamento && p.id !== o.asaas_payment_id) return ok();
     const pago = PAGO.includes(p.status);
+    // aviso de uma cobrança antiga que não foi paga (ex.: Pix apagado quando o cliente trocou para o cartão): ignora
+    if (!pago && o.asaas_payment_id && p.id !== o.asaas_payment_id && !mesmoParcelamento) return ok();
     // pedido já resolvido por outra cobrança: não sobrescreve; se for um 2º pagamento, avisa a loja
     if (o.status !== 'pendente' && o.asaas_payment_id && o.asaas_payment_id !== p.id && !mesmoParcelamento) {
       if (pago && !String(o.notes || '').includes(p.id)) {
