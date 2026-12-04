@@ -1,11 +1,11 @@
 .pdp-main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(20px, 3vw, 48px); padding: 76px var(--gutter) 0; max-width: 1500px; margin: 0 auto; animation: pagein .7s var(--ease-out); }
 @keyframes pagein { from { opacity: 0; transform: translateY(14px); } }
-.pdp-media { position: sticky; top: 76px; height: calc(100svh - 92px); min-height: 460px; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 45% 40%, #FFFFFF, #E2E1DE 70%); border: 1px solid var(--line); }
+.pdp-media { position: sticky; top: 76px; height: calc(100svh - 92px); min-height: 460px; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 45% 38%, #2A2622 0%, #111 55%, #000 100%); border: 1px solid var(--line); }
 .pdp-3d { position: absolute; inset: 0; }
 .pdp-3d canvas { width: 100% !important; height: 100% !important; cursor: grab; }
 .pdp-media-ui { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; pointer-events: none; }
 .pdp-media-ui > * { pointer-events: auto; }
-.hint3d { background: rgba(255, 255, 255, .7); padding: 6px 12px; border-radius: 999px; }
+.hint3d { background: rgba(0, 0, 0, .6); color: var(--ink); border: 1px solid rgba(245, 245, 245, .12); padding: 6px 12px; border-radius: 999px; }
 .pdp-thumbs { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 8px; }
 .pdp-thumbs button { all: unset; cursor: pointer; width: 54px; height: 68px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .pdp-thumbs button[aria-pressed="true"] { border-color: var(--ink); }
