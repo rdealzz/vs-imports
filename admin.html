@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Herr+Von+Muellerhoff&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/styles/base.css">
 <link rel="stylesheet" href="/src/styles/admin.css">
 </head>
@@ -332,6 +332,17 @@
 </div>
 
 <!-- formulário de produto -->
+<div class="sheet" id="stk-sheet" hidden>
+  <div class="sheet-panel stk-panel" role="dialog" aria-modal="true" aria-labelledby="stk-h">
+    <header><div><h2 id="stk-h">Ajustar estoque</h2><small id="stk-title" class="muted"></small></div><button class="round" type="button" data-stk-close aria-label="Fechar">×</button></header>
+    <div class="pf-body">
+      <p class="muted" style="margin:0">Use <b>−</b> e <b>+</b> ou digite a quantidade certa de cada cor e tamanho. Para entrada de mercadoria com custo, use a aba <b>Compras</b>.</p>
+      <ul class="stk-list" id="stk-list"></ul>
+      <label class="fld">Motivo (opcional)<input id="stk-note" maxlength="200" placeholder="Ex.: contagem, peça com defeito, troca"></label>
+    </div>
+    <footer><span id="stk-total" class="muted"></span><span id="stk-msg" class="muted"></span><button class="pill solid" type="button" id="stk-save" disabled>Salvar estoque</button></footer>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <form class="sheet-panel" id="pf" novalidate>
     <header><h2 id="pf-title">Nova peça</h2><button class="round" type="button" data-close aria-label="Fechar">×</button></header>
