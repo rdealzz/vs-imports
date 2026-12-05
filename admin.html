@@ -178,12 +178,22 @@
             <button data-v="dinheiro" aria-pressed="false">Dinheiro</button>
           </div>
           <div class="card-fee" id="pdv-card" hidden>
-            <label class="lbl">Parcelas (sem juros para o cliente)</label>
-            <div class="seg wide" id="pdv-inst" role="group" aria-label="Parcelas">
+            <label class="lbl">Parcelas</label>
+            <div class="seg wide inst12" id="pdv-inst" role="group" aria-label="Parcelas">
               <button data-v="1" aria-pressed="true">1x</button>
               <button data-v="2" aria-pressed="false">2x</button>
               <button data-v="3" aria-pressed="false">3x</button>
+              <button data-v="4" aria-pressed="false">4x</button>
+              <button data-v="5" aria-pressed="false">5x</button>
+              <button data-v="6" aria-pressed="false">6x</button>
+              <button data-v="7" aria-pressed="false">7x</button>
+              <button data-v="8" aria-pressed="false">8x</button>
+              <button data-v="9" aria-pressed="false">9x</button>
+              <button data-v="10" aria-pressed="false">10x</button>
+              <button data-v="11" aria-pressed="false">11x</button>
+              <button data-v="12" aria-pressed="false">12x</button>
             </div>
+            <label class="absorb" id="pdv-absorb-wrap"><input type="checkbox" id="pdv-absorb" checked><span class="sw" aria-hidden="true"></span><span><b>Eu assumo a taxa</b><small id="pdv-absorb-note">Cliente paga o preço normal, sem juros. A taxa sai do que você recebe.</small></span></label>
             <div class="fee-box" id="pdv-fee"></div>
           </div>
           <div class="row2">

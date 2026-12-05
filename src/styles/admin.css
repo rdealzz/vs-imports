@@ -444,3 +444,21 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .lbc-steps small { grid-column: 2 / 4; color: var(--ink-2); font-size: 12.5px; }
 #lbc-sheet .grid4 { grid-template-columns: 1fr 1fr; }
 @media print { .lb-test .label { outline: .3mm solid #000 !important; } }
+
+/* crédito até 12x: parcelas em grade e "Eu assumo a taxa" */
+.seg.inst12 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 14px; }
+.seg.inst12 button { border-radius: 10px; padding: 10px 4px; }
+.absorb { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); cursor: pointer; position: relative; }
+.absorb input { position: absolute; opacity: 0; pointer-events: none; }
+.absorb .sw { flex: none; width: 46px; height: 26px; border-radius: 99px; background: #c9c6bf; position: relative; transition: background .2s; }
+.absorb .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.absorb input:checked + .sw { background: #1E6B47; }
+.absorb input:checked + .sw::after { transform: translateX(20px); }
+.absorb input:focus-visible + .sw { outline: 2px solid var(--gold-text); outline-offset: 2px; }
+.absorb input:disabled + .sw { opacity: .5; }
+.absorb small { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.absorb.off b { color: var(--ink-2); }
+.fee-box .big { font-size: 16px; padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+.fee-box .big b { font-size: 20px; }
+.absorb.off input + .sw { background: #c9c6bf; }
+.absorb.off input + .sw::after { transform: none; }
