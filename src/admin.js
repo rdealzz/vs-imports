@@ -603,17 +603,61 @@ async function loadProducts() {
         <div class="kpi ${rows.some((r) => +r.stock > 0 && !+r.cost) ? 'warn' : ''}"><span>Peças sem custo</span><b>${rows.filter((r) => +r.stock > 0 && !+r.cost).length}</b><small>cadastre o custo para o cálculo ficar certo</small></div>`;
     } catch {}
   }
-  $('#p-table').innerHTML = `<thead><tr><th></th><th>Peça</th><th>Preço</th>${own ? '<th>Custo</th><th>Margem</th><th>Investido</th>' : ''}<th>Estoque</th><th>Situação</th>${own ? '<th></th>' : ''}</tr></thead><tbody>` +
+  pSel.forEach((id) => { if (!catalog.some((p) => p.id === id)) pSel.delete(id); });
+  pList = list;
+  $('#p-table').innerHTML = `<thead><tr>${own ? `<th class="c-sel"><input type="checkbox" id="p-sel-all" aria-label="Marcar todas as peças da lista" ${list.length && list.every((p) => pSel.has(p.id)) ? 'checked' : ''}></th>` : ''}<th></th><th>Peça</th><th>Preço</th>${own ? '<th>Custo</th><th>Margem</th><th>Investido</th>' : ''}<th>Estoque</th><th>Situação</th>${own ? '<th></th>' : ''}</tr></thead><tbody>` +
     list.map((p) => {
       const c = costs.get(p.id), m = c != null && p.finalPrice ? (p.finalPrice - c) / p.finalPrice * 100 : null;
       const stockTxt = p.stock == null ? '—' : `${p.stock}<small>${p.variants.length ? p.variants.filter((v) => v.stock > 0).length + '/' + p.variants.length + ' variantes' : ''}</small>`;
       const sit = !p.active ? '<span class="st st-cancelado">fora do site</span>' : !p.available ? '<span class="st st-pendente">esgotado</span>' : p.compareAt ? '<span class="st st-separado">promoção</span>' : '<span class="st st-pago">à venda</span>';
-      return `<tr><td><img src="${pic(p)}" alt="" loading="lazy"></td><td><b>${esc(p.name)}</b><small>${p.id}</small></td>
+      return `<tr class="${pSel.has(p.id) ? 'sel' : ''}">${own ? `<td class="c-sel"><input type="checkbox" data-psel="${p.id}" aria-label="Selecionar ${esc(p.name)}" ${pSel.has(p.id) ? 'checked' : ''}></td>` : ''}<td><img src="${pic(p)}" alt="" loading="lazy"></td><td><b>${esc(p.name)}</b><small>${p.id}</small></td>
         <td>${p.compareAt ? `<s>${brl(p.compareAt)}</s><br>` : ''}${brl(p.finalPrice)}</td>
         ${own ? `<td>${c != null ? brl(c) : '—'}</td><td>${m != null ? `<b class="${m < 30 ? 'neg' : 'pos'}">${m.toFixed(0)}%</b><small>${brl(p.finalPrice - c)} por peça</small>` : '—'}</td><td>${inv.get(p.id) ? `<b>${brl(+inv.get(p.id).invested)}</b><small>vende por ${brl(+inv.get(p.id).retail)}</small>` : '—'}</td>` : ''}
         <td>${stockTxt}</td><td>${sit}</td>${own ? `<td class="c-act"><button class="pill sm solid" data-stock="${p.id}">± Estoque</button><button class="pill sm" data-edit="${p.id}">Editar</button><button class="pill sm" data-labels="${p.id}">Etiquetas</button></td>` : ''}</tr>`;
     }).join('') + '</tbody>';
+  bulkBar();
 }
+/* ------- excluir várias peças de uma vez ------- */
+const pSel = new Set();
+let pList = [];
+function bulkBar() {
+  const n = pSel.size;
+  $('#p-bulk').hidden = !n;
+  $('#p-bulk-n').innerHTML = `<b>${n}</b> peça${n === 1 ? '' : 's'} selecionada${n === 1 ? '' : 's'}`;
+  const all = $('#p-sel-all');
+  if (all) { const vis = pList.filter((p) => pSel.has(p.id)).length; all.checked = !!pList.length && vis === pList.length; all.indeterminate = vis > 0 && vis < pList.length; }
+}
+$('#p-table').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'p-sel-all') { pList.forEach((p) => (t.checked ? pSel.add(p.id) : pSel.delete(p.id))); $$('[data-psel]').forEach((c) => { c.checked = t.checked; c.closest('tr').classList.toggle('sel', t.checked); }); bulkBar(); return; }
+  if (t.matches('[data-psel]')) { t.checked ? pSel.add(t.dataset.psel) : pSel.delete(t.dataset.psel); t.closest('tr').classList.toggle('sel', t.checked); bulkBar(); }
+});
+$('#p-bulk-clear').addEventListener('click', () => { pSel.clear(); loadProducts(); });
+$('#p-bulk-del').addEventListener('click', async () => {
+  const ids = [...pSel], btn = $('#p-bulk-del');
+  if (!ids.length) return;
+  const names = ids.map((id) => catalog.find((p) => p.id === id)?.name || id);
+  const list = names.slice(0, 8).map((n) => '• ' + n).join('\n') + (names.length > 8 ? `\n• … e mais ${names.length - 8}` : '');
+  if (!confirm(`Excluir ${ids.length} peça${ids.length === 1 ? '' : 's'}?\n\n${list}\n\nElas saem do site e do painel. As que já tiveram vendas continuam no relatório.\n\nIsso não pode ser desfeito.`)) return;
+  btn.disabled = true;
+  let del = 0, arq = 0; const fail = [];
+  // fotos das peças, para limpar o armazenamento das que forem apagadas de vez
+  const { data: imgs } = await supabase.from('product_images').select('product_id, path').in('product_id', ids);
+  for (const [k, id] of ids.entries()) {
+    btn.textContent = `Excluindo ${k + 1} de ${ids.length}…`;
+    try {
+      const res = await rpc('delete_product', { p_id: id });
+      if (res === 'excluido') { del++; const paths = (imgs || []).filter((i) => i.product_id === id).map((i) => i.path); if (paths.length) await supabase.storage.from('produtos').remove(paths); }
+      else arq++;
+      pSel.delete(id);
+    } catch (err) { fail.push(`${names[k]}: ${friendly(err)}`); }
+  }
+  btn.disabled = false; btn.textContent = 'Excluir selecionadas';
+  const ok = del + arq;
+  toast(fail.length ? `${ok} excluída${ok === 1 ? '' : 's'}, ${fail.length} com erro` : `${ok} peça${ok === 1 ? '' : 's'} excluída${ok === 1 ? '' : 's'}${arq ? ` (${arq} tinha${arq === 1 ? '' : 'm'} vendas: histórico mantido)` : ''}`, !!fail.length);
+  if (fail.length) alert('Não foi possível excluir:\n\n' + fail.join('\n'));
+  await reloadCatalog(); loadProducts();
+});
 $('#p-table').addEventListener('click', (e) => {
   const b = e.target.closest('[data-edit]'); if (b) openForm(b.dataset.edit);
   const k = e.target.closest('[data-stock]'); if (k) openStock(k.dataset.stock);

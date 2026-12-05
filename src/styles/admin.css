@@ -466,3 +466,14 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 /* excluir peça: à esquerda do rodapé do formulário */
 #pf-del { margin-right: auto; }
 #pf-del:hover { background: #8a2b22; border-color: #8a2b22; color: #fff; }
+
+/* produtos: seleção para excluir várias */
+.c-sel { width: 36px; text-align: center; }
+.c-sel input { width: 18px; height: 18px; cursor: pointer; accent-color: #8a2b22; }
+#p-table tr.sel td { background: #FBF1EF; }
+.p-bulk { position: sticky; top: 8px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: #fff; border: 1px solid #c9837b; box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .4); }
+.p-bulk[hidden] { display: none; }
+.p-bulk > span { margin-right: auto; font-size: 15px; }
+#p-bulk-del { background: #8a2b22; border-color: #8a2b22; color: #fff; }
+#p-bulk-del:disabled { opacity: .6; }
+#p-table tr.sel td.c-act { background: #FBF1EF; }
