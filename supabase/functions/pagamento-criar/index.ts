@@ -49,6 +49,23 @@ const asaas = async (path: string, init: RequestInit = {}) => {
   const r = await fetch((await base()) + path, { ...init, headers: { access_token: KEY, 'Content-Type': 'application/json', 'User-Agent': 'VS-Imports-Site', ...(init.headers || {}) } });
   return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
 };
+// valor pago e líquido (o que cai na conta, sem a taxa do Asaas); no parcelado soma todas as parcelas
+async function totais(p: { value: number; netValue?: number; installment?: string }) {
+  let valor = Number(p.value), liquido = Number(p.netValue ?? p.value), parcelas = 1;
+  if (p.installment) {
+    const list = await asaas(`/payments?installment=${encodeURIComponent(p.installment)}&limit=50`);
+    const d = list.ok ? list.data?.data : null;
+    if (d?.length) {
+      valor = d.reduce((t: number, x: { value: number }) => t + Number(x.value), 0);
+      liquido = d.reduce((t: number, x: { netValue?: number; value: number }) => t + Number(x.netValue ?? x.value), 0);
+      parcelas = d.length;
+    }
+  }
+  return { valor, liquido: Math.round(liquido * 100) / 100, parcelas };
+}
+// grava o líquido e a taxa real (total do pedido − líquido): é ela que sai do lucro no painel
+const liquidoUpd = (total: number, p: { billingType?: string }, t: { liquido: number; parcelas: number }) =>
+  ({ asaas_net: t.liquido, card_fee: Math.round((total - t.liquido) * 100) / 100, installments: p.billingType === 'CREDIT_CARD' ? t.parcelas : null });
 const erroAsaas = (d: { errors?: { description?: string }[] }) => String(d?.errors?.[0]?.description || '').slice(0, 200);
 const cpfValido = (c: string) => {
   if (!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
@@ -83,14 +100,10 @@ Deno.serve(async (req) => {
       const c = await asaas(`/payments/${encodeURIComponent(o.asaas_payment_id)}`);
       if (!c.ok) return json({ ok: true, pago: false });
       const p = c.data;
-      let valor = Number(p.value);
-      if (p.installment) {
-        const list = await asaas(`/payments?installment=${encodeURIComponent(p.installment)}&limit=50`);
-        if (list.ok && list.data?.data?.length) valor = list.data.data.reduce((t: number, x: { value: number }) => t + Number(x.value), 0);
-      }
-      const pago = PAGO.includes(p.status) && valor + 0.01 >= Number(o.total);
+      const t = await totais(p);
+      const pago = PAGO.includes(p.status) && t.valor + 0.01 >= Number(o.total);
       const upd: Record<string, unknown> = { asaas_status: p.status };
-      if (pago) Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString(), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
+      if (pago) Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString(), ...liquidoUpd(Number(o.total), p, t), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
       await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
       return json({ ok: true, pago, status: p.status });
     }
@@ -171,7 +184,7 @@ Deno.serve(async (req) => {
     }
     const p = r.data;
     const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status, asaas_invoice_url: p.invoiceUrl || null };
-    if (cartao && PAGO.includes(p.status)) Object.assign(upd, { status: 'pago', payment: 'credito', paid_at: new Date().toISOString() });
+    if (cartao && PAGO.includes(p.status)) Object.assign(upd, { status: 'pago', payment: 'credito', paid_at: new Date().toISOString(), ...liquidoUpd(total, p, await totais(p)) });
     // parcelado com juros: anota no pedido quanto o cliente pagou no total (o pedido segue com o valor das peças)
     if (cartao && pl.juros) {
       const { data: cur } = await admin.from('orders').select('notes').eq('id', o.id).maybeSingle();

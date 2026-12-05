@@ -57,14 +57,23 @@ Deno.serve(async (req) => {
       return ok();
     }
 
-    // valor pago: no parcelado soma todas as parcelas
-    let valor = Number(p.value);
+    // valor pago e líquido (o que cai na conta, já sem a taxa do Asaas): no parcelado soma todas as parcelas
+    let valor = Number(p.value), liquido = Number(p.netValue ?? p.value), parcelas = 1;
     if (p.installment) {
       const list = await get(`/payments?installment=${encodeURIComponent(p.installment)}&limit=50`);
-      if (list?.data?.length) valor = list.data.reduce((s: number, x: { value: number }) => s + Number(x.value), 0);
+      if (list?.data?.length) {
+        valor = list.data.reduce((s: number, x: { value: number }) => s + Number(x.value), 0);
+        liquido = list.data.reduce((s: number, x: { netValue?: number; value: number }) => s + Number(x.netValue ?? x.value), 0);
+        parcelas = list.data.length;
+      }
     }
     const valorOk = valor + 0.01 >= Number(o.total);
     const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status };
+    // pago e não cancelado: grava o líquido e a taxa real (total do pedido − líquido), descontada do lucro
+    if (pago && o.status !== 'cancelado') {
+      liquido = Math.round(liquido * 100) / 100;
+      Object.assign(upd, { asaas_net: liquido, card_fee: Math.round((Number(o.total) - liquido) * 100) / 100, installments: p.billingType === 'CREDIT_CARD' ? parcelas : null });
+    }
     if (pago) {
       if (o.status === 'pendente' && valorOk) {
         Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString() });

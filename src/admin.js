@@ -109,7 +109,7 @@ async function loadResumo() {
       + kpi('Ticket médio', brl(+s.ticket), delta(+s.ticket, +ps.ticket))
       + kpi('Custo das peças vendidas', brl(+s.cogs))
       + kpi('Despesas', brl(+s.expenses))
-      + kpi('Taxas da maquininha', brl(+s.card_fees || 0), 'crédito no balcão (InfinitePay)')
+      + kpi('Taxas de pagamento', brl(+s.card_fees || 0), 'maquininha (InfinitePay) e site (Asaas)')
       + kpi('Vendido no site', brl(+s.site_revenue))
       + kpi('Loja, Instagram e WhatsApp', brl(+s.store_revenue))
       + kpi('Pedidos aguardando pagamento', s.pending_orders, +s.pending_orders ? '<a href="#pedidos" data-quick="pendentes">ver pedidos</a>' : 'nenhum pendente', +s.pending_orders ? 'warn' : '');
@@ -460,7 +460,7 @@ async function ordersTotals() {
   $('#o-n-loja').textContent = sum((o) => o.channel !== 'site');
 }
 async function loadOrders() {
-  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price)').order('created_at', { ascending: false }).limit(150);
+  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, asaas_net, card_fee, installments, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price)').order('created_at', { ascending: false }).limit(150);
   if ($('#o-status').value) q = q.eq('status', $('#o-status').value);
   if (oSrc === 'site') q = q.eq('channel', 'site');
   else if (oSrc === 'loja') q = $('#o-channel').value ? q.eq('channel', $('#o-channel').value) : q.neq('channel', 'site');
@@ -475,7 +475,7 @@ async function loadOrders() {
     const name = o.customer_name || who?.full_name || who?.email || 'Cliente no balcão';
     const phone = o.customer_phone || who?.phone || '';
     return `<li class="order"><div class="o-top"><b>#${o.number}</b><span class="chip-s">${CH[o.channel]}</span><span class="st st-${o.status}">${o.status}</span><span class="o-date">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><b class="o-total">${brl(+o.total)}</b></div>
-      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}` : ''}</span></div>
+      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}` : ''}</span></div>
       <ul class="o-items">${o.order_items.map((i) => `<li>${thumb(i.product_id)}<span><b>${i.qty}x</b> ${esc(i.name)}<small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
       ${shipHTML(o)}${o.notes ? `<p class="o-notes">${esc(o.notes)}</p>` : ''}
       ${o.status === 'cancelado' ? '' : `<div class="o-act"><select data-st="${o.id}">${['pendente', 'pago', 'separado', 'entregue'].map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="pill sm danger" data-cancel="${o.id}" data-n="${o.number}">Cancelar e devolver estoque</button></div>`}</li>`;
@@ -790,7 +790,7 @@ function reportHTML({ from, to, s, rows, top, closing }) {
   const line = (k, v, cls = '') => `<div class="${cls}"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="rep-sum">
       ${line('Faturamento', brl(+s.revenue), 'gold')}${line('Custo das peças', '− ' + brl(+s.cogs))}${line('Lucro bruto', brl(+s.gross_profit) + ` (${(+s.gross_margin).toLocaleString('pt-BR')}%)`)}
-      ${line('Despesas', '− ' + brl(+s.expenses))}${line('Taxas da maquininha', '− ' + brl(+s.card_fees || 0))}${line('Lucro líquido', brl(+s.net_profit), +s.net_profit < 0 ? 'neg big' : 'pos big')}
+      ${line('Despesas', '− ' + brl(+s.expenses))}${line('Taxas de pagamento (maquininha e Asaas)', '− ' + brl(+s.card_fees || 0))}${line('Lucro líquido', brl(+s.net_profit), +s.net_profit < 0 ? 'neg big' : 'pos big')}
       ${line('Vendas', `${s.orders} pedidos · ${s.items_sold} peças`)}${line('Ticket médio', brl(+s.ticket))}${line('Descontos dados', brl(+s.discounts))}
       ${line('Site', brl(+s.site_revenue))}${line('Loja, Instagram e WhatsApp', brl(+s.store_revenue))}
     </div>
