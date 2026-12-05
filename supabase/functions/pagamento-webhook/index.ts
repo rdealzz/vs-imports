@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status };
     if (pago) {
       if (o.status === 'pendente' && valorOk) {
-        Object.assign(upd, { status: 'pago', paid_at: p.clientPaymentDate || p.confirmedDate || new Date().toISOString() });
+        Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString() });
         if (TYPE[p.billingType]) upd.payment = TYPE[p.billingType];
       } else if (o.status === 'cancelado' && !String(o.notes || '').includes(p.id)) {
         upd.notes = [o.notes, `ATENÇÃO: pagamento ${p.id} recebido depois do pedido expirar. Confira o estoque ou estorne no Asaas.`].filter(Boolean).join(' · ');

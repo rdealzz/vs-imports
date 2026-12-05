@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       }
       const pago = PAGO.includes(p.status) && valor + 0.01 >= Number(o.total);
       const upd: Record<string, unknown> = { asaas_status: p.status };
-      if (pago) Object.assign(upd, { status: 'pago', paid_at: p.clientPaymentDate || p.confirmedDate || new Date().toISOString(), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
+      if (pago) Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString(), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
       await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
       return json({ ok: true, pago, status: p.status });
     }
