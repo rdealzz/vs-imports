@@ -131,9 +131,9 @@
         <ol>
           <li>Ligue a impressora <b>Celark</b> no computador e coloque o rolinho com as etiquetas viradas para cima.</li>
           <li>Marque as peças abaixo e clique em <b>Imprimir etiquetas</b>.</li>
-          <li>Na janela de impressão: <b>Destino</b> = sua Celark · <b>Tamanho do papel</b> = 84 × 25 mm (ou "40×25 2 colunas") · <b>Margens</b> = Nenhuma · <b>Escala</b> = 100% (Padrão) · desmarque <b>Cabeçalhos e rodapés</b>.</li>
+          <li>Na janela de impressão: <b>Destino</b> = sua Celark · <b>Tamanho do papel</b> = 84 × 25 mm · <b>Escala</b> = Padrão/100% (nunca "Ajustar") · <b>Margens</b> = Nenhuma · desmarque <b>Cabeçalhos e rodapés</b>. Com papel ou escala errados a etiqueta sai ampliada (4 blocos para 1 etiqueta).</li>
           <li>Se o tamanho 84 × 25 mm não aparecer, crie esse papel nas preferências da impressora (driver da Celark) uma vez só.</li>
-          <li>Cada linha impressa sai com 2 etiquetas. Teste primeiro com 1 peça.</li>
+          <li>Cada linha impressa sai com 2 etiquetas. Use <b>Imprimir teste</b> antes, que gasta só 1 linha.</li>
         </ol>
       </details>
       <div class="lb-bar">
@@ -332,6 +332,35 @@
 </div>
 
 <!-- formulário de produto -->
+<div class="sheet" id="lbc-sheet" hidden>
+  <div class="sheet-panel stk-panel" role="dialog" aria-modal="true" aria-labelledby="lbc-h">
+    <header><div><h2 id="lbc-h">Antes de imprimir</h2><small id="lbc-count" class="muted"></small></div><button class="round" type="button" data-lbc-close aria-label="Fechar">×</button></header>
+    <div class="pf-body">
+      <p style="margin:0">Na janela de impressão do Chrome, confira <b>estes 3 itens</b>. Se o papel ou a escala estiverem errados, a etiqueta sai <b>ampliada</b>, ocupando 4 blocos do rolo.</p>
+      <ol class="lbc-steps">
+        <li><span>Tamanho do papel</span><b id="lbc-size">84 × 25 mm</b><small>Abra <b>Mais definições</b>. Se não aparecer, crie o papel na Celark (passo a passo abaixo).</small></li>
+        <li><span>Escala</span><b>Padrão / 100%</b><small>Nunca "Ajustar à área de impressão".</small></li>
+        <li><span>Margens</span><b>Nenhuma</b><small>E desmarque "Cabeçalhos e rodapés".</small></li>
+      </ol>
+      <details class="lb-help">
+        <summary>Criar o papel 84 × 25 mm na Celark (Windows, uma vez só)</summary>
+        <ol>
+          <li>Abra <b>Configurações → Bluetooth e dispositivos → Impressoras</b> (ou Painel de Controle → Dispositivos e Impressoras).</li>
+          <li>Clique na <b>Celark</b> → <b>Preferências de impressão</b>.</li>
+          <li>Na aba de papel (Página/Stock/Paper), clique em <b>Novo</b> ou <b>Personalizado</b>: largura <b>84 mm</b>, altura <b>25 mm</b>, nome "Rolo 2 colunas".</li>
+          <li>Escolha esse papel como padrão e clique em <b>OK</b>. Feche e abra o Chrome de novo.</li>
+        </ol>
+      </details>
+      <h3>Ajuste fino <small>(só se sair um pouco torto)</small></h3>
+      <div class="grid4">
+        <label class="fld">Mover p/ direita (mm)<input id="lbc-x" type="number" step="0.5" min="-10" max="10" value="0"></label>
+        <label class="fld">Mover p/ baixo (mm)<input id="lbc-y" type="number" step="0.5" min="-10" max="10" value="0"></label>
+      </div>
+      <p class="muted" style="margin:0">Dica: faça primeiro o <b>teste</b>. Ele imprime só 1 linha com o contorno das 2 etiquetas, para você ver se cabe certinho em cada bloco.</p>
+    </div>
+    <footer><button class="pill" type="button" data-lbc="test">Imprimir teste (1 linha)</button><button class="pill solid" type="button" data-lbc="print">Imprimir etiquetas</button></footer>
+  </div>
+</div>
 <div class="sheet" id="stk-sheet" hidden>
   <div class="sheet-panel stk-panel" role="dialog" aria-modal="true" aria-labelledby="stk-h">
     <header><div><h2 id="stk-h">Ajustar estoque</h2><small id="stk-title" class="muted"></small></div><button class="round" type="button" data-stk-close aria-label="Fechar">×</button></header>

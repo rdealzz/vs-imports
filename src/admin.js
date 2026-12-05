@@ -1004,14 +1004,37 @@ const PAPERS = {
   sel.addEventListener('change', () => { localStorage.setItem('vs-lb-size', sel.value); sync(); });
   sync();
 }
+// ajuste fino da posição no rolo (mm), salvo neste computador
+const lbOff = () => { try { const o = JSON.parse(localStorage.getItem('vs-lb-off') || '{}'); return { x: +o.x || 0, y: +o.y || 0 }; } catch { return { x: 0, y: 0 }; } };
+let lbPending = null;
 $('#lb-print').addEventListener('click', () => {
   if (!lbSel.size) { toast('Marque as peças que vão ganhar etiqueta.', true); return; }
-  const P = PAPERS[$('#lb-size').value];
-  const per = P.cols * P.rows;
-  const skip = Math.max(0, Math.min(per - 1, (+$('#lb-skip').value || 1) - 1));
   const labels = [];
   for (const [id, qty] of lbSel) { const v = lbRows.find((r) => r.id === id); if (v) for (let i = 0; i < qty; i++) labels.push(v); }
   if (labels.length > 2000) { toast('Máximo de 2.000 etiquetas por impressão.', true); return; }
+  const key = $('#lb-size').value, P = PAPERS[key];
+  if (!key.startsWith('t')) { printLabels(labels, false); return; }
+  // rolo térmico: antes de imprimir, mostra o que conferir na janela do Chrome
+  lbPending = labels;
+  $('#lbc-size').textContent = `${P.pageW} × ${P.pageH} mm`;
+  $('#lbc-count').textContent = `${labels.length} etiqueta${labels.length === 1 ? '' : 's'} · ${Math.ceil(labels.length / P.cols)} linha${Math.ceil(labels.length / P.cols) === 1 ? '' : 's'} do rolo`;
+  const o = lbOff(); $('#lbc-x').value = o.x; $('#lbc-y').value = o.y;
+  $('#lbc-sheet').hidden = false;
+});
+$('#lbc-sheet').addEventListener('click', (e) => {
+  if (e.target.id === 'lbc-sheet' || e.target.closest('[data-lbc-close]')) { $('#lbc-sheet').hidden = true; return; }
+  const b = e.target.closest('[data-lbc]'); if (!b) return;
+  localStorage.setItem('vs-lb-off', JSON.stringify({ x: Math.max(-10, Math.min(10, +$('#lbc-x').value || 0)), y: Math.max(-10, Math.min(10, +$('#lbc-y').value || 0)) }));
+  $('#lbc-sheet').hidden = true;
+  if (b.dataset.lbc === 'test') printLabels(lbPending.slice(0, PAPERS[$('#lb-size').value].cols), true);
+  else printLabels(lbPending, false);
+});
+function printLabels(labels, test) {
+  const P = PAPERS[$('#lb-size').value];
+  const roll = $('#lb-size').value.startsWith('t');
+  const per = P.cols * P.rows;
+  const skip = roll ? 0 : Math.max(0, Math.min(per - 1, (+$('#lb-skip').value || 1) - 1));
+  const off = roll ? lbOff() : { x: 0, y: 0 };
   const cache = new Map();
   const svg = (code) => {
     if (cache.has(code)) return cache.get(code);
@@ -1027,15 +1050,15 @@ $('#lb-print').addEventListener('click', () => {
   const slots = [...Array(skip).fill(null), ...labels];
   const pages = [];
   for (let i = 0; i < slots.length; i += per) pages.push(slots.slice(i, i + per));
-  const grid = `grid-template-columns: repeat(${P.cols}, ${P.w}mm); grid-auto-rows: ${P.h}mm; column-gap: ${P.gapX}mm; row-gap: ${P.gapY}mm; padding: ${P.top}mm 0 0 ${P.left}mm; width: ${P.pageW}mm; height: ${P.pageH}mm;`;
-  $('#print').innerHTML = `<div class="labels${P.tiny ? ' lb-tiny' : ''}${P.mini ? ' lb-mini' : ''}${P.cut ? ' lb-cut' : ''}">` +
+  const grid = `grid-template-columns: repeat(${P.cols}, ${P.w}mm); grid-auto-rows: ${P.h}mm; column-gap: ${P.gapX}mm; row-gap: ${P.gapY}mm; padding: ${Math.max(0, P.top + off.y)}mm 0 0 ${Math.max(0, P.left + off.x)}mm; width: ${P.pageW}mm; height: ${P.pageH}mm;`;
+  $('#print').innerHTML = `<div class="labels${P.tiny ? ' lb-tiny' : ''}${P.mini ? ' lb-mini' : ''}${P.cut || test ? ' lb-cut' : ''}${test ? ' lb-test' : ''}">` +
     pages.map((pg) => `<section class="lb-page" style="${grid}">${pg.map((v) => (v ? cell(v) : '<div class="label empty"></div>')).join('')}</section>`).join('') + '</div>';
   const st = document.createElement('style'); st.id = 'lb-page';
-  st.textContent = `@media print { @page { size: ${P.pageW}mm ${P.pageH}mm; margin: 0; } }`;
+  st.textContent = `@media print { @page { size: ${P.pageW}mm ${P.pageH}mm; margin: 0; } html, body { width: ${P.pageW}mm; margin: 0 !important; padding: 0 !important; } }`;
   document.head.appendChild(st); document.body.classList.add('printing-labels');
   const done = () => { st.remove(); document.body.classList.remove('printing-labels'); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);
-  toast(`${labels.length} etiquetas em ${pages.length} ${P.rows > 1 ? 'folha' : 'linha'}${pages.length > 1 ? 's' : ''}`);
+  toast(test ? 'Teste: 1 linha com o contorno das etiquetas' : `${labels.length} etiquetas em ${pages.length} ${P.rows > 1 ? 'folha' : 'linha'}${pages.length > 1 ? 's' : ''}`);
   setTimeout(() => window.print(), 150);
-});
+}
 
