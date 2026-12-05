@@ -18,7 +18,8 @@ const hex = (c) => '#' + Number(c).toString(16).padStart(6, '0');
 const CH = { site: 'Site', loja: 'Loja', instagram: 'Instagram', whatsapp: 'WhatsApp' };
 const ROLE = { cliente: 'Cliente', vendedor: 'Vendedor', dono: 'Dono (administrador)', dev: 'Desenvolvedor' };
 const PAY = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro' };
-const PRESETS = { camisetas: ['P', 'M', 'G', 'GG', 'XG'], bermudas: ['38', '40', '42', '44', '46'], tenis: ['37', '38', '39', '40', '41', '42', '43', '44'], bones: ['Único'], acessorios: ['Único'] };
+const ROUPA = ['P', 'M', 'G', 'GG', 'XG'], NUM = ['38', '40', '42', '44', '46'], PE = ['37', '38', '39', '40', '41', '42', '43', '44'];
+const PRESETS = { camisetas: ROUPA, polos: ROUPA, inverno: ROUPA, conjuntos: ROUPA, bermudas: NUM, calcas: NUM, calcados: PE, tenis: PE, bones: ['Único'], acessorios: ['Único'] };
 
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
@@ -726,7 +727,9 @@ async function openForm(id) {
   pf.reset();
   $('#pf-title').textContent = p ? 'Editar peça' : 'Nova peça';
   pf.id.value = p?.id || ''; pf.id.readOnly = !!p; pf.name.value = p?.name || '';
-  pf.category.value = p?.cat || 'camisetas'; pf.model.value = p?.model || 'tee'; pf.description.value = p?.desc || '';
+  const cat = p?.cat || 'camisetas';
+  if (![...pf.category.options].some((o) => o.value === cat)) pf.category.add(new Option(cat, cat));
+  pf.category.value = cat; pf.model.value = p?.model || 'tee'; pf.description.value = p?.desc || '';
   pf.price.value = p ? p.price : ''; pf.cost.value = p && costs.has(p.id) ? costs.get(p.id) : '';
   pf.promo_price.value = p?.compareAt ? p.finalPrice : '';
   pf.promo_until.value = p?.promoUntil ? iso(p.promoUntil) : '';
@@ -825,6 +828,8 @@ pf.addEventListener('submit', async (e) => {
   if (!pf.name.value.trim()) { msg.textContent = 'Dê um nome para a peça.'; pf.name.focus(); return; }
   if (!/^[a-z0-9-]{3,60}$/.test(id)) { msg.textContent = 'Código inválido: use letras minúsculas, números e hífen.'; pf.id.focus(); return; }
   if (!(+pf.price.value >= 0) || pf.price.value === '') { msg.textContent = 'Informe o preço de venda.'; pf.price.focus(); return; }
+  if (!(+pf.promo_price.value > 0)) { pf.promo_price.value = ''; pf.promo_until.value = ''; } // 0 ou vazio = sem promoção
+  if (!pf.category.value) { msg.textContent = 'Escolha a categoria da peça.'; pf.category.focus(); return; }
   if (pf.promo_price.value && +pf.promo_price.value >= +pf.price.value) { msg.textContent = 'O preço promocional precisa ser menor que o preço normal.'; pf.promo_price.focus(); return; }
   if (!form.colors.length || !form.sizes.length) { msg.textContent = 'Adicione ao menos uma cor e um tamanho.'; return; }
   if (new Set(form.colors.map((c) => c.n.toLowerCase())).size !== form.colors.length) { msg.textContent = 'Há cores com o mesmo nome.'; return; }
