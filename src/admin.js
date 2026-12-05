@@ -282,19 +282,56 @@ let audioCtx;
 function beep(ok) {
   try { audioCtx ||= new AudioContext(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = ok ? 1250 : 320; g.gain.value = 0.06; o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (ok ? 0.08 : 0.25)); } catch {}
 }
-$('#scan').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#scan-code'); scanAdd(i.value); i.value = ''; i.focus(); });
-// com a tela Vender aberta, o leitor funciona mesmo sem clicar no campo
+$('#scan').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#scan-code'); if (i.value.replace(/\D/g, '')) scanAdd(i.value); i.value = ''; i.focus(); });
+// Leitor de código de barras (USB/sem fio no modo teclado): ele "digita" os números muito rápido.
+// Funciona em qualquer tela e com qualquer campo em foco: uma rajada de 8+ dígitos é uma leitura.
+// Aceita os números de cima e do teclado numérico (mesmo com NumLock desligado) e termina com
+// Enter, Tab ou simplesmente uma pausa (leitores sem sufixo).
 {
-  let buf = '', last = 0;
+  const NUMPAD_OFF = { End: '1', ArrowDown: '2', PageDown: '3', ArrowLeft: '4', Clear: '5', ArrowRight: '6', Home: '7', ArrowUp: '8', PageUp: '9', Insert: '0' };
+  const digitOf = (e) => {
+    const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code || '');
+    if (m) return m[1];
+    if (/^\d$/.test(e.key)) return e.key;
+    if (e.location === 3 && NUMPAD_OFF[e.key]) return NUMPAD_OFF[e.key];
+    return null;
+  };
+  let buf = '', last = 0, gaps = [], tgt = null, timer = 0;
+  const fast = () => gaps.length >= 6 && gaps.slice(1).every((g) => g < 80);
+  const finish = (how) => {
+    clearTimeout(timer);
+    const code = buf, wasFast = fast(), el = tgt;
+    buf = ''; gaps = []; tgt = null;
+    if (code.length < 8 || !wasFast) return false;
+    // tira os números que o leitor "digitou" em outro campo (busca, desconto…)
+    if (el && el.id !== 'scan-code' && 'value' in el && typeof el.value === 'string' && el.value.endsWith(code)) {
+      el.value = el.value.slice(0, -code.length); el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (el && el.id === 'scan-code') el.value = '';
+    if ($('#v-vender').hidden) go('vender');
+    scanAdd(code);
+    $('#scan-code').value = '';
+    return true;
+  };
   addEventListener('keydown', (e) => {
-    if ($('#v-vender').hidden || e.target.closest('input, textarea, select') && e.target.id !== 'scan-code') return;
-    if (e.target.id === 'scan-code') return;
+    if ($('#app').hidden) return; // o painel só aparece depois do login da equipe
     const now = performance.now();
-    if (now - last > 80) buf = '';
-    last = now;
-    if (/^\d$/.test(e.key)) buf += e.key;
-    else if (e.key === 'Enter' && buf.length >= 8) { e.preventDefault(); scanAdd(buf); buf = ''; }
-  });
+    const d = digitOf(e);
+    if (d !== null && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (now - last > 120) { buf = ''; gaps = []; tgt = e.target; }
+      else gaps.push(now - last);
+      if (!buf) gaps = [0];
+      buf += d; last = now;
+      // NumLock desligado: a tecla viraria seta/Home/End; digita o número no campo do leitor
+      if (e.location === 3 && NUMPAD_OFF[e.key] && e.target.id === 'scan-code') { e.preventDefault(); e.target.value += d; }
+      clearTimeout(timer);
+      timer = setTimeout(() => finish('pausa'), 150);
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === 'Tab') && buf && now - last < 150) {
+      if (finish(e.key)) { e.preventDefault(); e.stopPropagation(); }
+    }
+  }, true);
 }
 $('#pdv-grid').addEventListener('click', (e) => {
   const item = e.target.closest('.pdv-item');
