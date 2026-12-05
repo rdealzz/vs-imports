@@ -993,7 +993,7 @@ const PAPERS = {
   a4351: { pageW: 210, pageH: 297, cols: 5, rows: 13, w: 38.2, h: 21.2, top: 10.7, left: 4.7, gapX: 2.5, gapY: 0, tiny: true, mini: true },
   'a4-grade': { pageW: 210, pageH: 297, cols: 3, rows: 8, w: 64, h: 34, top: 10, left: 6, gapX: 3, gapY: 1.5, cut: true },
   't3-33x22': { pageW: 105, pageH: 22, cols: 3, rows: 1, w: 33, h: 22, top: 0, left: 1, gapX: 2, gapY: 0, tiny: true, mini: true },
-  't2-40x25': { pageW: 84, pageH: 25, cols: 2, rows: 1, w: 40, h: 25, top: 0, left: 1, gapX: 2, gapY: 0, tiny: true },
+  't2-40x25': { pageW: 84, pageH: 25, cols: 2, rows: 1, w: 40, h: 25, top: 0, left: 0.5, gapX: 3, gapY: 0, tiny: true },
   't1-50x30': { pageW: 50, pageH: 30, cols: 1, rows: 1, w: 50, h: 30, top: 0, left: 0, gapX: 0, gapY: 0 },
 };
 // lembra o papel escolhido; no rolo não existe "começar na etiqueta nº"
