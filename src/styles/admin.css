@@ -462,3 +462,7 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .fee-box .big b { font-size: 20px; }
 .absorb.off input + .sw { background: #c9c6bf; }
 .absorb.off input + .sw::after { transform: none; }
+
+/* excluir peça: à esquerda do rodapé do formulário */
+#pf-del { margin-right: auto; }
+#pf-del:hover { background: #8a2b22; border-color: #8a2b22; color: #fff; }
