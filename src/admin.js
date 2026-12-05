@@ -374,12 +374,13 @@ function renderCart() {
 let saleTotal = 0;
 const PAY_LABEL = { pix: 'Pix', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro' };
 // taxas padrão da InfinitePay (até R$ 20 mil/mês, recebimento em 1 dia útil), iguais a public.card_fee_pct.
-// Até 3x a loja pode assumir a taxa (sem juros para o cliente); a partir de 4x o cliente sempre paga o juro.
+// Padrão: até 3x a loja assume a taxa (sem juros para o cliente); a partir de 4x o cliente paga o juro.
+// A chave "Eu assumo a taxa" muda isso em qualquer parcela.
 const CARD_FEE = { 1: 3.15, 2: 5.39, 3: 6.12, 4: 6.85, 5: 7.57, 6: 8.28, 7: 8.99, 8: 9.69, 9: 10.38, 10: 11.06, 11: 11.74, 12: 12.40 };
 const ABSORB_MAX = 3;
 function cardFee(total = saleTotal) {
   const n = +segVal('pdv-inst') || 1, pct = CARD_FEE[n];
-  const store = n <= ABSORB_MAX && $('#pdv-absorb').checked;
+  const store = $('#pdv-absorb').checked;
   // cliente assume: cobra total / (1 − taxa), arredondado para cima no centavo (mesma conta do servidor)
   const charge = store ? total : Math.ceil(Math.round(total / (1 - pct / 100) * 1e6) / 1e4) / 100;
   const fee = Math.round(charge * pct) / 100;
@@ -392,11 +393,9 @@ function updateSaleButton() {
   $('#pdv-card').hidden = !credit;
   if (credit) {
     const pc = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    const lock = cf.n > ABSORB_MAX;
-    $('#pdv-absorb').disabled = lock;
-    $('#pdv-absorb-wrap').classList.toggle('off', lock || !$('#pdv-absorb').checked);
-    $('#pdv-absorb-note').textContent = lock ? `A partir de ${ABSORB_MAX + 1}x o cliente paga o juro da maquininha.`
-      : cf.store ? 'Cliente paga o preço normal, sem juros. A taxa sai do que você recebe.' : 'Desligado: o cliente paga a taxa e você recebe o valor cheio da venda.';
+    $('#pdv-absorb-wrap').classList.toggle('off', !cf.store);
+    $('#pdv-absorb-note').textContent = cf.store ? 'Cliente paga o preço normal, sem juros. A taxa sai do que você recebe.'
+      : `Desligado: o cliente paga o juro e você recebe o valor cheio da venda.${cf.n > ABSORB_MAX ? ` (padrão a partir de ${ABSORB_MAX + 1}x)` : ''}`;
     $('#pdv-fee').innerHTML = cart.length
       ? `<div class="big"><span>Cobrar na maquininha</span><b>${brl(cf.charge)}</b></div>
          ${cf.n > 1 ? `<div><span>Parcelas</span><b>${cf.n}x de ${brl(cf.parcel)}</b></div>` : ''}
@@ -415,7 +414,7 @@ function updateSaleButton() {
   }
 }
 $('#pdv-pay').addEventListener('click', () => setTimeout(updateSaleButton, 0));
-$('#pdv-inst').addEventListener('click', () => setTimeout(updateSaleButton, 0));
+$('#pdv-inst').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) $('#pdv-absorb').checked = +b.dataset.v <= ABSORB_MAX; setTimeout(updateSaleButton, 0); });
 $('#pdv-absorb').addEventListener('change', updateSaleButton);
 $('#pdv-received').addEventListener('input', updateSaleButton);
 $('#cash-quick').addEventListener('click', (e) => { const b = e.target.closest('[data-cash]'); if (b) { $('#pdv-received').value = b.dataset.cash; updateSaleButton(); } });
