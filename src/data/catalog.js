@@ -13,7 +13,8 @@ export async function loadCatalog({ includeInactive = false, fresh = false } = {
   if (!hasSupabase) return local;
   if (cache && !includeInactive && !fresh) return cache;
   try {
-    let q = supabase.from('products').select('*, product_images(path, position), product_variants(color, size, stock)').order('created_at');
+    // peças excluídas que tinham vendas ficam arquivadas: fora do site e do painel
+    let q = supabase.from('products').select('*, product_images(path, position), product_variants(color, size, stock)').is('archived_at', null).order('created_at');
     if (!includeInactive) q = q.eq('active', true);
     const [{ data, error }, { data: av }] = await Promise.all([q, supabase.from('product_availability').select('id, final_price, compare_at, available')]);
     if (error) throw error;

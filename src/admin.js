@@ -688,6 +688,7 @@ async function openForm(id) {
   pf.promo_until.value = p?.promoUntil ? iso(p.promoUntil) : '';
   pf.featured.checked = !!p?.featured; pf.active.checked = p ? p.active !== false : true;
   $('#pf-msg').textContent = '';
+  $('#pf-del').hidden = !p;
   renderForm(); $('#sheet').hidden = false; pf.name.focus();
 }
 function renderForm() {
@@ -734,6 +735,23 @@ pf.addEventListener('click', (e) => {
   if (t.dataset.px != null) { const [f] = form.photos.splice(+t.dataset.px, 1); if (f.path) form.removed.push(f.path); renderForm(); }
 });
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
+// excluir peça: sem vendas apaga de vez; com vendas arquiva (sai do site e do painel, o histórico fica)
+$('#pf-del').addEventListener('click', async () => {
+  const id = pf.id.value.trim(), name = pf.name.value.trim() || id, btn = $('#pf-del'), msg = $('#pf-msg');
+  if (!id || form.isNew) return;
+  if (!confirm(`Excluir a peça "${name}"?\n\nEla sai do site e do painel. Se já teve vendas, o histórico das vendas continua no relatório.\n\nIsso não pode ser desfeito.`)) return;
+  btn.disabled = true; msg.textContent = 'Excluindo…';
+  try {
+    const paths = [...form.photos.filter((f) => f.path).map((f) => f.path), ...form.removed];
+    const res = await rpc('delete_product', { p_id: id });
+    // apagada de vez: limpa as fotos do armazenamento (arquivada mantém, por segurança)
+    if (res === 'excluido' && paths.length) await supabase.storage.from('produtos').remove(paths).catch(() => {});
+    $('#sheet').hidden = true;
+    toast(res === 'excluido' ? `"${name}" excluída` : `"${name}" removida (tinha vendas: o histórico foi mantido)`);
+    await reloadCatalog(); loadProducts();
+  } catch (err) { msg.textContent = friendly(err); }
+  finally { btn.disabled = false; }
+});
 
 // fotos do iPhone: reduz para 2000 px no lado maior e comprime (WebP, ou JPEG no Safari antigo)
 async function shrink(file) {
