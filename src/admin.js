@@ -1018,13 +1018,14 @@ $('#lb-print').addEventListener('click', () => {
   lbPending = labels;
   $('#lbc-size').textContent = `${P.pageW} × ${P.pageH} mm`;
   $('#lbc-count').textContent = `${labels.length} etiqueta${labels.length === 1 ? '' : 's'} · ${Math.ceil(labels.length / P.cols)} linha${Math.ceil(labels.length / P.cols) === 1 ? '' : 's'} do rolo`;
-  const o = lbOff(); $('#lbc-x').value = o.x; $('#lbc-y').value = o.y;
+  const o = lbOff(); $('#lbc-x').value = o.x; $('#lbc-y').value = o.y; $('#lbc-rot').value = localStorage.getItem('vs-lb-rot') || '0';
   $('#lbc-sheet').hidden = false;
 });
 $('#lbc-sheet').addEventListener('click', (e) => {
   if (e.target.id === 'lbc-sheet' || e.target.closest('[data-lbc-close]')) { $('#lbc-sheet').hidden = true; return; }
   const b = e.target.closest('[data-lbc]'); if (!b) return;
   localStorage.setItem('vs-lb-off', JSON.stringify({ x: Math.max(-10, Math.min(10, +$('#lbc-x').value || 0)), y: Math.max(-10, Math.min(10, +$('#lbc-y').value || 0)) }));
+  localStorage.setItem('vs-lb-rot', $('#lbc-rot').value);
   $('#lbc-sheet').hidden = true;
   if (b.dataset.lbc === 'test') printLabels(lbPending.slice(0, PAPERS[$('#lb-size').value].cols), true);
   else printLabels(lbPending, false);
@@ -1051,10 +1052,15 @@ function printLabels(labels, test) {
   const pages = [];
   for (let i = 0; i < slots.length; i += per) pages.push(slots.slice(i, i + per));
   const grid = `grid-template-columns: repeat(${P.cols}, ${P.w}mm); grid-auto-rows: ${P.h}mm; column-gap: ${P.gapX}mm; row-gap: ${P.gapY}mm; padding: ${Math.max(0, P.top + off.y)}mm 0 0 ${Math.max(0, P.left + off.x)}mm; width: ${P.pageW}mm; height: ${P.pageH}mm;`;
+  // rolo: girar a etiqueta quando a impressora puxa o papel "deitado"
+  const rot = roll ? (+localStorage.getItem('vs-lb-rot') || 0) : 0;
+  const side = rot === 90 || rot === 270;
+  const outW = side ? P.pageH : P.pageW, outH = side ? P.pageW : P.pageH;
+  const tf = { 0: 'none', 90: `translateX(${P.pageH}mm) rotate(90deg)`, 180: `translate(${P.pageW}mm, ${P.pageH}mm) rotate(180deg)`, 270: `translateY(${P.pageW}mm) rotate(-90deg)` }[rot] || 'none';
   $('#print').innerHTML = `<div class="labels${P.tiny ? ' lb-tiny' : ''}${P.mini ? ' lb-mini' : ''}${P.cut || test ? ' lb-cut' : ''}${test ? ' lb-test' : ''}">` +
-    pages.map((pg) => `<section class="lb-page" style="${grid}">${pg.map((v) => (v ? cell(v) : '<div class="label empty"></div>')).join('')}</section>`).join('') + '</div>';
+    pages.map((pg) => `<section class="lb-page" style="width: ${outW}mm; height: ${outH}mm;"><div class="lb-grid" style="${grid} transform: ${tf};">${pg.map((v) => (v ? cell(v) : '<div class="label empty"></div>')).join('')}</div></section>`).join('') + '</div>';
   const st = document.createElement('style'); st.id = 'lb-page';
-  st.textContent = `@media print { @page { size: ${P.pageW}mm ${P.pageH}mm; margin: 0; } html, body { width: ${P.pageW}mm; margin: 0 !important; padding: 0 !important; } }`;
+  st.textContent = `@media print { @page { size: ${outW}mm ${outH}mm; margin: 0; } html, body { width: ${outW}mm; margin: 0 !important; padding: 0 !important; } }`;
   document.head.appendChild(st); document.body.classList.add('printing-labels');
   const done = () => { st.remove(); document.body.classList.remove('printing-labels'); removeEventListener('afterprint', done); };
   addEventListener('afterprint', done);

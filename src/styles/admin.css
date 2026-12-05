@@ -350,7 +350,8 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 @media print {
   body.printing-labels .print-area { display: block; padding: 0; margin: 0; }
   body.printing-labels .labels { display: block; }
-  .lb-page { display: grid; box-sizing: border-box; overflow: hidden; break-after: page; page-break-after: always; }
+  .lb-page { display: block; position: relative; box-sizing: border-box; overflow: hidden; break-after: page; page-break-after: always; }
+  .lb-grid { display: grid; box-sizing: border-box; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
   .lb-page:last-child { break-after: auto; page-break-after: auto; }
   .labels .label { box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; color: #000; font-family: Arial, Helvetica, sans-serif; padding: 1.4mm 2mm; }
   .labels .label.empty { visibility: hidden; }
