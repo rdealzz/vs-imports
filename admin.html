@@ -47,7 +47,7 @@
       <div class="r-lock" id="r-lock">
         <form class="panel pin-card" id="pin-form" autocomplete="off">
           <span class="pin-ico" aria-hidden="true">🔒</span>
-          <h1>Resumo protegido</h1>
+          <h1 id="pin-title">Resumo protegido</h1>
           <p class="muted" id="pin-msg">Digite o PIN para ver o faturamento.</p>
           <input class="pin-in" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" required>
           <input class="pin-in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Repita o PIN" placeholder="Repita o PIN" hidden>
@@ -296,6 +296,7 @@
 
     <!-- RELATÓRIO -->
     <section class="view" id="v-relatorio" hidden>
+      <div id="rep-body" hidden>
       <header class="v-head">
         <h1>Relatório do mês</h1>
         <div class="filters-row">
@@ -307,6 +308,7 @@
         </div>
       </header>
       <div class="report" id="report"></div>
+      </div>
     </section>
 
     <!-- AJUSTES -->

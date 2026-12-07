@@ -10,6 +10,7 @@ export const supabase = hasSupabase ? createClient(url, key, { auth: { persistSe
 // mensagens do banco -> texto para o cliente
 const MSG = {
   login_required: 'Entre na sua conta para finalizar.',
+  pin_necessario: 'O faturamento travou. Digite o PIN de novo.',
   estoque_insuficiente: 'Uma das peças acabou de esgotar.',
   variante_inexistente: 'Essa cor ou tamanho não está mais disponível.',
   produto_indisponivel: 'Uma das peças não está mais à venda.',
