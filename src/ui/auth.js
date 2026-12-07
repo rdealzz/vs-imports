@@ -5,6 +5,9 @@ import { openAddressBook } from './addresses.js';
 import { esc } from '../lib/esc.js';
 
 let user = null, profile = null;
+// senha nova (cadastro e troca): 8+ caracteres, com maiúscula, minúscula e número (mesma regra do Supabase Auth)
+const PW_RULE = 'A senha precisa ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número.';
+const strongPassword = (pw) => pw.length >= 8 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /\d/.test(pw);
 const subs = new Set();
 export const auth = {
   get user() { return user; }, get profile() { return profile; },
@@ -58,8 +61,9 @@ const MODAL = `
         <label class="lf"><input name="email" type="email" autocomplete="email" required placeholder=" "><span>E-mail</span></label>
         <div class="lf-row pw-row">
           <label class="lf pw" data-only="entrar criar"><input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder=" "><span>Senha</span>${EYE}</label>
-          <label class="lf pw" data-only="criar"><input name="password2" type="password" autocomplete="new-password" minlength="6" placeholder=" "><span>Confirmar senha</span>${EYE}</label>
+          <label class="lf pw" data-only="criar"><input name="password2" type="password" autocomplete="new-password" minlength="8" placeholder=" "><span>Confirmar senha</span>${EYE}</label>
         </div>
+        <p class="small" data-only="criar">Senha com pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
         <div class="auth-row" data-only="entrar"><span></span><button class="link" type="button" data-tab="recuperar">Esqueci minha senha</button></div>
         <label class="check" data-only="criar"><input name="optin" type="checkbox" checked> Quero receber os lançamentos e ofertas</label>
         <p class="auth-msg" id="auth-msg" role="status" aria-live="polite"></p>
@@ -112,7 +116,9 @@ async function submit(e) {
   const f = e.target, msg = document.getElementById('auth-msg'), go = document.getElementById('auth-go');
   const email = f.email.value.trim(), password = f.password.value;
   if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Digite um e-mail válido.'; f.email.focus(); return; }
-  if (mode !== 'recuperar' && password.length < 6) { msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; f.password.focus(); return; }
+  // entrar: aceita as senhas antigas (6+); criar: regra forte
+  if (mode === 'entrar' && password.length < 6) { msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; f.password.focus(); return; }
+  if (mode === 'criar' && !strongPassword(password)) { msg.textContent = PW_RULE; f.password.focus(); return; }
   if (mode === 'criar' && f.name.value.trim().length < 2) { msg.textContent = 'Digite seu nome.'; f.name.focus(); return; }
   if (mode === 'criar' && f.password2.value !== password) { msg.textContent = 'As senhas não conferem.'; f.password2.focus(); return; }
   const phone = f.phone.value.replace(/\D/g, '').replace(/^55(\d{10,11})$/, '$1');
@@ -136,7 +142,7 @@ async function submit(e) {
       if (data.session) {
         if (f.optin.checked) await supabase.from('profiles').update({ marketing_opt_in: true }).eq('id', data.user.id);
         closeAuth(); after?.();
-      } else msg.innerHTML = 'Conta criada! Enviamos um link para <b>' + email + '</b>. Confirme e depois entre aqui.';
+      } else msg.innerHTML = 'Conta criada! Enviamos um link para <b>' + esc(email) + '</b>. Confirme e depois entre aqui.';
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?nova-senha=1' });
       if (error) throw error;
@@ -174,7 +180,7 @@ function renderAccount() {
     if (!user) wrap.innerHTML = '<button class="acct-btn" type="button" data-login>Entrar</button>';
     else {
       const first = (profile?.full_name || user.email).split(/[ @]/)[0];
-      wrap.innerHTML = `<button class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false">Olá, ${first}</button>
+      wrap.innerHTML = `<button class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false">Olá, ${esc(first)}</button>
         <div class="acct-menu" hidden>
           <button type="button" data-my-orders>Meus pedidos</button>
           <button type="button" data-my-addr>Meus endereços</button>
@@ -221,8 +227,12 @@ export async function initAuth() {
     user = session?.user || null;
     setTimeout(async () => { await loadProfile(); renderAccount(); emit(); }, 0); // fora do callback (recomendação do supabase-js)
     if (ev === 'PASSWORD_RECOVERY') {
-      const pw = prompt('Digite a nova senha (mínimo 6 caracteres):');
-      if (pw && pw.length >= 6) { const { error } = await supabase.auth.updateUser({ password: pw }); alert(error ? friendly(error) : 'Senha alterada!'); }
+      // nova senha segue a regra forte; repete até a pessoa acertar ou desistir
+      for (let pw = prompt(`Digite a nova senha.\n${PW_RULE}`); pw; pw = prompt(`${PW_RULE}\nDigite a nova senha:`)) {
+        if (!strongPassword(pw)) continue;
+        const { error } = await supabase.auth.updateUser({ password: pw }); alert(error ? friendly(error) : 'Senha alterada!');
+        break;
+      }
     }
   });
 }
