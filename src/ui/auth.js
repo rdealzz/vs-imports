@@ -3,6 +3,7 @@ import { supabase, hasSupabase, friendly } from '../lib/supabase.js';
 import { brl } from '../data/products.js';
 import { openAddressBook } from './addresses.js';
 import { esc } from '../lib/esc.js';
+import { senhaVazada, MSG_VAZADA } from '../lib/pwned.js';
 
 let user = null, profile = null;
 // senha nova (cadastro e troca): 8+ caracteres, com maiúscula, minúscula e número (mesma regra do Supabase Auth)
@@ -134,6 +135,7 @@ async function submit(e) {
       const { data: ok, error: ce } = await supabase.rpc('check_signup', { p_email: email, p_phone: phone });
       if (ce) throw ce;
       if (ok !== 'ok') throw new Error(ok);
+      if (await senhaVazada(password)) { msg.textContent = MSG_VAZADA; f.password.focus(); return; }
       const { data, error } = await supabase.auth.signUp({ email, password, options: {
         emailRedirectTo: location.origin + location.pathname,
         data: { full_name: f.name.value.trim(), phone },
@@ -227,9 +229,11 @@ export async function initAuth() {
     user = session?.user || null;
     setTimeout(async () => { await loadProfile(); renderAccount(); emit(); }, 0); // fora do callback (recomendação do supabase-js)
     if (ev === 'PASSWORD_RECOVERY') {
-      // nova senha segue a regra forte; repete até a pessoa acertar ou desistir
-      for (let pw = prompt(`Digite a nova senha.\n${PW_RULE}`); pw; pw = prompt(`${PW_RULE}\nDigite a nova senha:`)) {
-        if (!strongPassword(pw)) continue;
+      // nova senha: regra forte e não pode ter vazado; repete até a pessoa acertar ou desistir
+      let aviso = PW_RULE;
+      for (let pw = prompt(`Digite a nova senha.\n${aviso}`); pw; pw = prompt(`${aviso}\nDigite a nova senha:`)) {
+        if (!strongPassword(pw)) { aviso = PW_RULE; continue; }
+        if (await senhaVazada(pw)) { aviso = MSG_VAZADA; continue; }
         const { error } = await supabase.auth.updateUser({ password: pw }); alert(error ? friendly(error) : 'Senha alterada!');
         break;
       }
