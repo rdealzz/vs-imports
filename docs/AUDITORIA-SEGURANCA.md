@@ -31,6 +31,12 @@ Checklist de 14 ataques comuns, conferido no código e no banco de produção (S
 - `src/checkout.js`: recota o frete quando as peças mudam.
 - jsPDF atualizado para a 4.2.1 (`npm audit` zerado).
 
+### Reforço (2ª rodada)
+- **Cabeçalhos HTTP na Vercel** (`vercel.json`): Content-Security-Policy rígida (só scripts do próprio site; conexões só com o Supabase do projeto e o ViaCEP; iframes só Instagram e Google Maps), `X-Frame-Options: DENY` (o site não abre dentro de outro site), `nosniff`, `Referrer-Policy`, `Permissions-Policy` (câmera, microfone e localização bloqueados), HSTS e `Cross-Origin-Opener-Policy`. O `admin.html` não é indexado nem guardado em cache.
+- **Senha forte** no cadastro e na troca de senha: 8+ caracteres, com maiúscula, minúscula e número (o login segue aceitando as senhas antigas).
+- Escape do nome no "Olá, …" e do e-mail na mensagem de conta criada; busca sem `onsubmit` inline (exigência da CSP).
+- Testado: as 8 páginas abrem com a CSP ativa sem nenhum bloqueio nem erro de JavaScript.
+
 **Ordem de publicação:** 1) publicar `frete-cotar`; 2) aplicar a migration; 3) publicar o site.
 
 ## Pendências no painel do Supabase (não dá para fazer por código)
@@ -43,4 +49,4 @@ Checklist de 14 ataques comuns, conferido no código e no banco de produção (S
 
 - **Reserva de estoque:** o pedido pendente segura o estoque por 48 h (até 5 pedidos por conta). Se alguém abusar, reduzir para 24 h em `expire_pending_orders` e no `HOURS` do `pagamento-criar`.
 - **`check_signup`** diz se um e-mail ou telefone já tem conta (ajuda no cadastro, mas permite descobrir quem é cliente). Manter, ou trocar por mensagem genérica.
-- **Cabeçalhos HTTP** (CSP, `X-Frame-Options: DENY`, `Referrer-Policy`) devem ser configurados na hospedagem do site.
+- **Ao adicionar um serviço externo** (pixel de anúncio, chat, outro iframe), incluir o domínio dele na CSP do `vercel.json`, senão o navegador bloqueia.

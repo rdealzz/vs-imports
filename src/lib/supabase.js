@@ -32,7 +32,8 @@ const MSG = {
   'Invalid login credentials': 'E-mail ou senha incorretos.',
   'Email not confirmed': 'Confirme seu e-mail pelo link que enviamos.',
   'User already registered': 'Já existe uma conta com esse e-mail.',
-  'Password should be at least 6 characters': 'A senha precisa ter pelo menos 6 caracteres.',
+  'known to be weak': 'Essa senha é fraca ou já vazou na internet. Escolha outra.',
+  'Password should': 'A senha precisa ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número.',
 };
 export function friendly(err) {
   const m = err?.message || String(err || '');
