@@ -2,6 +2,7 @@
 import { supabase, hasSupabase, friendly } from '../lib/supabase.js';
 import { brl } from '../data/products.js';
 import { openAddressBook } from './addresses.js';
+import { esc } from '../lib/esc.js';
 
 let user = null, profile = null;
 const subs = new Set();
@@ -157,10 +158,10 @@ async function showOrders() {
   const m = document.getElementById('orders-modal'), ul = document.getElementById('my-orders');
   document.dispatchEvent(new CustomEvent('vs-cover', { detail: true })); m.hidden = false; ul.innerHTML = '<li class="muted">Carregando…</li>';
   const { data, error } = await supabase.from('orders').select('id, number, created_at, status, total, discount, channel, tracking_code, order_items(name, color, size, qty)').order('created_at', { ascending: false }).limit(30);
-  if (error) { ul.innerHTML = `<li class="muted">${friendly(error)}</li>`; return; }
+  if (error) { ul.innerHTML = `<li class="muted">${esc(friendly(error))}</li>`; return; }
   ul.innerHTML = data.length ? data.map((o) => `<li><div><b>Pedido #${o.number}</b><span class="st st-${o.status}">${o.status}</span></div>
     <small>${new Date(o.created_at).toLocaleString('pt-BR')}</small>
-    <p>${o.order_items.map((i) => `${i.qty}x ${i.name}${i.color ? ' ' + i.color : ''}${i.size ? ' ' + i.size : ''}`).join(', ')}</p>
+    <p>${o.order_items.map((i) => esc(`${i.qty}x ${i.name}${i.color ? ' ' + i.color : ''}${i.size ? ' ' + i.size : ''}`)).join(', ')}</p>
     <b>${brl(+o.total)}</b>${+o.discount ? ` <small>(economizou ${brl(+o.discount)})</small>` : ''}
     ${o.tracking_code ? trackHTML(o.tracking_code) : ''}
     ${o.status === 'pendente' && o.channel === 'site' ? `<p><a class="pill sm solid" href="checkout.html?pedido=${o.id}">Pagar agora</a></p>` : ''}</li>`).join('') : '<li class="muted">Você ainda não fez pedidos.</li>';

@@ -928,7 +928,7 @@ $('#rep-close').addEventListener('click', async () => {
 /* vídeos do Instagram da home */
 async function loadReels() {
   const { data, error } = await supabase.from('home_reels').select('*').order('position').order('id');
-  if (error) { $('#reels-list').innerHTML = `<li class="muted">${friendly(error)}</li>`; return; }
+  if (error) { $('#reels-list').innerHTML = `<li class="muted">${esc(friendly(error))}</li>`; return; }
   $('#reels-list').innerHTML = data.length ? data.map((r, i) => `<li data-id="${r.id}"><span class="rl-n">${i + 1}</span><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url.replace(/^https:\/\/(www\.)?instagram\.com/, ''))}</a>
       <span class="rl-act"><button type="button" class="pill sm" data-rmove="-1" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button type="button" class="pill sm" data-rmove="1" ${i < data.length - 1 ? '' : 'disabled'} aria-label="Descer">↓</button>
       <button type="button" class="pill sm" data-rtoggle="${r.active ? 0 : 1}">${r.active ? 'Ocultar' : 'Mostrar'}</button><button type="button" class="pill sm danger" data-rdel>Excluir</button></span></li>`).join('')

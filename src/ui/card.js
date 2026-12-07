@@ -1,5 +1,6 @@
 import { brl, img } from '../data/products.js';
 import { discountPct } from '../data/catalog.js';
+import { esc } from '../lib/esc.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 export const productUrl = (id, extra = '') => `produto.html?id=${encodeURIComponent(id)}${extra}`;
@@ -22,8 +23,8 @@ export function cardHTML(p) {
   const pct = discountPct(p);
   const badge = !p.available ? '<span class="badge out">Esgotado</span>' : pct ? `<span class="badge sale">-${pct}%</span>` : '';
   return `<li class="card${p.available ? '' : ' sold'}" data-cat="${p.cat}"><a href="${productUrl(p.id)}">
-    <div class="ph">${badge}<img ${set('card')} alt="${p.name}" loading="lazy" decoding="async" width="800" height="1000">${second}</div>
-    <div class="meta"><b>${p.name}</b><span class="price">${priceHTML(p)}</span></div>
-    <div class="dots" aria-label="${p.colors.length} cores">${p.colors.map((c) => `<i style="background:${hex(c.c)}" title="${c.n}"></i>`).join('')}</div>
+    <div class="ph">${badge}<img ${set('card')} alt="${esc(p.name)}" loading="lazy" decoding="async" width="800" height="1000">${second}</div>
+    <div class="meta"><b>${esc(p.name)}</b><span class="price">${priceHTML(p)}</span></div>
+    <div class="dots" aria-label="${p.colors.length} cores">${p.colors.map((c) => `<i style="background:${hex(c.c)}" title="${esc(c.n)}"></i>`).join('')}</div>
   </a></li>`;
 }

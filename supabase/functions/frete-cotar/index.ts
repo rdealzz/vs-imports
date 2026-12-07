@@ -72,13 +72,22 @@ Deno.serve(async (req) => {
     if (!options.length) return json({ error: 'sem_frete' }, 404);
 
     options.sort((a, b) => a.price - b.price);
-    const rows = options.map((o) => ({ ...o, user_id: uid, cep: to, subtotal: Math.round(subtotal * 100) / 100 }));
-    const { data: saved, error: se } = await admin.from('shipping_quotes').insert(rows).select('id, service, service_name, company, price, days, source');
-    if (se) throw se;
+    // peças cotadas ("id:qtd" por produto, em ordem): o place_order só aceita a cotação para essas mesmas peças
+    const qtd = new Map<string, number>();
+    for (const it of items) { const id = String(it.id); qtd.set(id, (qtd.get(id) || 0) + Math.max(1, Math.min(20, Math.floor(Number(it.qty)) || 1))); }
+    const items_key = [...qtd.keys()].sort().map((id) => `${id}:${qtd.get(id)}`).join(',');
+    const rows = options.map((o) => ({ ...o, user_id: uid, cep: to, subtotal: Math.round(subtotal * 100) / 100, items_key }));
+    // visitante sem conta só vê o preço: a cotação só é guardada para quem pode fechar o pedido
+    let saved: { id: string | null; service: number; service_name: string; company: string | null; price: number; days: number | null; source: string }[];
+    if (uid) {
+      const { data, error: se } = await admin.from('shipping_quotes').insert(rows).select('id, service, service_name, company, price, days, source');
+      if (se) throw se;
+      saved = data!;
+    } else saved = options.map((o) => ({ ...o, id: null }));
     const free = subtotal >= freeMin;
     return json({
       free, free_min: freeMin, subtotal,
-      options: saved!.map((s) => ({ id: s.id, service: s.service, name: s.service_name, company: s.company, price: free ? 0 : Number(s.price), full_price: Number(s.price), days: s.days, source: s.source })),
+      options: saved.map((s) => ({ id: s.id, service: s.service, name: s.service_name, company: s.company, price: free ? 0 : Number(s.price), full_price: Number(s.price), days: s.days, source: s.source })),
     });
   } catch (e) {
     console.error(e);
