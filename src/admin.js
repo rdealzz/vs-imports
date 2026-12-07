@@ -60,9 +60,10 @@ auth.on(async (user, profile) => {
 });
 
 /* ============================================================ navegação */
-const VIEWS = { resumo: loadResumo, vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: loadReport, ajustes: loadSettings };
+const VIEWS = { resumo: openResumo, vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: loadReport, ajustes: loadSettings };
 function go(v) {
   if (!VIEWS[v] || ($(`[data-go="${v}"]`)?.hasAttribute('data-owner') && !auth.isOwner)) v = 'resumo';
+  if (v !== 'resumo') lockResumo();
   $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
   $$('[data-go]').forEach((b) => (b.getAttribute('data-go') === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   history.replaceState(null, '', '#' + v);
@@ -72,6 +73,58 @@ function go(v) {
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
 /* =============================================================== resumo */
+// PIN: o Resumo (faturamento) só abre com o PIN do dono, conferido no banco.
+// Trava de novo ao sair da aba, ao recarregar a página e após 5 min sem uso.
+let rUnlocked = false, rIdle;
+const PIN_IDLE = 5 * 60 * 1000;
+function lockResumo() {
+  rUnlocked = false; clearTimeout(rIdle);
+  $('#r-body').hidden = true; $('#r-lock').hidden = false;
+  // apaga os números da tela para não ficarem no HTML
+  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal'].forEach((s) => ($(s).innerHTML = ''));
+}
+function touchResumo() { if (!rUnlocked) return; clearTimeout(rIdle); rIdle = setTimeout(() => { lockResumo(); if (location.hash === '#resumo') openResumo(); }, PIN_IDLE); }
+['click', 'keydown', 'pointermove', 'scroll'].forEach((ev) => addEventListener(ev, touchResumo, { passive: true }));
+let pinMode = 'check';
+async function openResumo() {
+  if (rUnlocked) { $('#r-lock').hidden = true; $('#r-body').hidden = false; touchResumo(); return loadResumo(); }
+  lockResumo();
+  const f = $('#pin-form'); f.reset();
+  const st = await rpc('resumo_pin_status');
+  pinMode = st === 'sem_pin' ? (auth.isOwner ? 'create' : 'none') : 'check';
+  f.pin2.hidden = pinMode !== 'create'; f.pin2.required = pinMode === 'create';
+  f.pin.hidden = pinMode === 'none'; $('#pin-go').hidden = pinMode === 'none';
+  f.pin.placeholder = pinMode === 'create' ? 'Novo PIN (4 a 8 números)' : 'PIN';
+  $('#pin-forgot').hidden = !(auth.isOwner && pinMode === 'check');
+  $('#pin-go').textContent = pinMode === 'create' ? 'Criar PIN e abrir' : 'Abrir';
+  $('#pin-msg').textContent = pinMode === 'create' ? 'Crie um PIN de 4 a 8 números para proteger o faturamento. Só quem souber o PIN vê esta aba.'
+    : pinMode === 'none' ? 'O dono ainda não criou o PIN do Resumo. Peça para ele entrar no painel e criar.'
+    : 'Digite o PIN para ver o faturamento.';
+  if (pinMode !== 'none') setTimeout(() => f.pin.focus(), 60);
+}
+$('#pin-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, pin = f.pin.value.trim();
+  if (!/^\d{4,8}$/.test(pin)) { toast('O PIN tem de 4 a 8 números.', true); return; }
+  const btn = $('#pin-go'); btn.disabled = true;
+  try {
+    if (pinMode === 'create') {
+      if (pin !== f.pin2.value.trim()) { toast('Os dois PINs não são iguais.', true); return; }
+      await rpc('resumo_pin_set', { p_new: pin, p_current: null }); toast('PIN criado. Guarde bem!');
+    } else if (!(await rpc('resumo_pin_check', { p_pin: pin }))) {
+      f.pin.value = ''; f.pin.focus(); toast('PIN incorreto.', true); return;
+    }
+    rUnlocked = true; f.reset(); await openResumo();
+  } catch (err) { toast(err?.message?.includes('PIN') ? err.message : friendly(err), true); }
+  finally { btn.disabled = false; }
+});
+$('#r-lockbtn').addEventListener('click', () => { lockResumo(); openResumo(); });
+$('#pin-forgot').addEventListener('click', async () => {
+  const pass = prompt('Para apagar o PIN, digite a senha da sua conta (' + auth.user.email + '):');
+  if (!pass) return;
+  const { error } = await supabase.auth.signInWithPassword({ email: auth.user.email, password: pass });
+  if (error) { toast('Senha incorreta.', true); return; }
+  try { await rpc('resumo_pin_reset'); toast('PIN apagado. Crie um novo.'); openResumo(); } catch (err) { toast(friendly(err), true); }
+});
 let rPeriod = 'hoje';
 $('#r-period').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; rPeriod = b.dataset.p; $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadResumo(); });
 async function periodRange(kind, offset = 0) {
@@ -237,7 +290,7 @@ $('#c-table').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-addrs]'); if (!b) return;
   const row = $(`#ca-${b.dataset.addrs}`); row.hidden = !row.hidden; if (row.hidden) return;
   const { data, error } = await supabase.from('addresses').select('*').eq('user_id', b.dataset.addrs).order('is_default', { ascending: false });
-  row.firstElementChild.innerHTML = error ? friendly(error) : `<ul class="c-addr-list">${data.map((a) => `<li><b>${esc(a.label)}${a.is_default ? ' · principal' : ''}</b><p>${esc(addrText(a)).replace(/\n/g, '<br>')}</p><button class="pill sm" type="button" data-copy="${esc(addrText(a))}">Copiar</button></li>`).join('')}</ul>`;
+  row.firstElementChild.innerHTML = error ? esc(friendly(error)) : `<ul class="c-addr-list">${data.map((a) => `<li><b>${esc(a.label)}${a.is_default ? ' · principal' : ''}</b><p>${esc(addrText(a)).replace(/\n/g, '<br>')}</p><button class="pill sm" type="button" data-copy="${esc(addrText(a))}">Copiar</button></li>`).join('')}</ul>`;
 });
 
 /* ============================================================ vender */
@@ -528,7 +581,7 @@ async function loadOrders() {
       <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}` : ''}</span></div>
       <ul class="o-items">${o.order_items.map((i) => `<li>${thumb(i.product_id)}<span><b>${i.qty}x</b> ${esc(i.name)}<small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
       ${shipHTML(o)}${o.notes ? `<p class="o-notes">${esc(o.notes)}</p>` : ''}
-      ${o.status === 'cancelado' ? '' : `<div class="o-act"><select data-st="${o.id}">${['pendente', 'pago', 'separado', 'entregue'].map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="pill sm danger" data-cancel="${o.id}" data-n="${o.number}">Cancelar e devolver estoque</button></div>`}</li>`;
+      ${o.status === 'cancelado' ? '' : `<div class="o-act"><select data-st="${o.id}" ${o.status === 'pendente' && o.channel === 'site' && !auth.isOwner ? 'disabled title="Só o dono muda o status de pedido do site sem pagamento"' : ''}>${['pendente', 'pago', 'separado', 'entregue'].filter((s) => s !== 'pendente' || o.status === 'pendente').map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="pill sm danger" data-cancel="${o.id}" data-n="${o.number}">Cancelar e devolver estoque</button></div>`}</li>`;
   }).join('') : '<li class="muted">Nenhum pedido.</li>';
 }
 const AS_ST = { PENDING: 'aguardando', RECEIVED: 'recebido', CONFIRMED: 'aprovado', RECEIVED_IN_CASH: 'recebido em dinheiro', OVERDUE: 'vencido', REFUNDED: 'estornado', REFUND_REQUESTED: 'estorno pedido', REFUND_IN_PROGRESS: 'estornando', CHARGEBACK_REQUESTED: 'contestado', CHARGEBACK_DISPUTE: 'em disputa', AWAITING_CHARGEBACK_REVERSAL: 'disputa', AWAITING_RISK_ANALYSIS: 'em análise' };
@@ -933,7 +986,7 @@ $('#rep-close').addEventListener('click', async () => {
 /* vídeos do Instagram da home */
 async function loadReels() {
   const { data, error } = await supabase.from('home_reels').select('*').order('position').order('id');
-  if (error) { $('#reels-list').innerHTML = `<li class="muted">${friendly(error)}</li>`; return; }
+  if (error) { $('#reels-list').innerHTML = `<li class="muted">${esc(friendly(error))}</li>`; return; }
   $('#reels-list').innerHTML = data.length ? data.map((r, i) => `<li data-id="${r.id}"><span class="rl-n">${i + 1}</span><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url.replace(/^https:\/\/(www\.)?instagram\.com/, ''))}</a>
       <span class="rl-act"><button type="button" class="pill sm" data-rmove="-1" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button type="button" class="pill sm" data-rmove="1" ${i < data.length - 1 ? '' : 'disabled'} aria-label="Descer">↓</button>
       <button type="button" class="pill sm" data-rtoggle="${r.active ? 0 : 1}">${r.active ? 'Ocultar' : 'Mostrar'}</button><button type="button" class="pill sm danger" data-rdel>Excluir</button></span></li>`).join('')
@@ -1023,11 +1076,19 @@ $('#sender-form').postal_code.addEventListener('input', async (e) => {
   } catch {}
 });
 async function loadSettings() {
-  loadShipping(); loadReels(); loadSender(); loadSfStatus();
+  loadPinSet(); loadShipping(); loadReels(); loadSender(); loadSfStatus();
   const { data } = await supabase.from('store_settings').select('month_start_day, monthly_goal').maybeSingle();
   $('#set-form').day.value = data?.month_start_day || 1; $('#set-form').goal.value = data?.monthly_goal ?? ''; previewPeriod();
   loadTeam();
 }
+async function loadPinSet() { try { const st = await rpc('resumo_pin_status'); $('#pin-cur-fld').hidden = st === 'sem_pin'; $('#pin-set-form').reset(); } catch {} }
+$('#pin-set-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, pin = f.pin.value.trim();
+  if (!/^\d{4,8}$/.test(pin)) { toast('O PIN tem de 4 a 8 números.', true); return; }
+  if (pin !== f.pin2.value.trim()) { toast('Os dois PINs novos não são iguais.', true); return; }
+  try { await rpc('resumo_pin_set', { p_new: pin, p_current: f.cur.value.trim() || null }); toast('PIN do Resumo salvo'); loadPinSet(); }
+  catch (err) { toast(err?.message?.includes('PIN') ? err.message : friendly(err), true); }
+});
 async function previewPeriod() { try { const [p] = await rpc('commercial_period', {}); $('#set-preview').textContent = `Mês atual: ${br(p.period_start)} a ${br(p.period_end)}`; } catch {} }
 $('#set-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const d = +e.target.day.value;

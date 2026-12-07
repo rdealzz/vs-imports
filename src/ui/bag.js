@@ -5,6 +5,7 @@ import { loadCatalog, variantStock } from '../data/catalog.js';
 import { supabase, hasSupabase } from '../lib/supabase.js';
 import { auth } from './auth.js';
 import { freeBarHTML } from '../lib/shipping.js';
+import { esc } from '../lib/esc.js';
 
 const KEY = 'vs-bag-v2';
 let items = [];
@@ -53,8 +54,8 @@ function render() {
     const p = find(id); if (!p) return '';
     const pic = p.photos?.[0] || img(p.id, rows[0][0].ci ? 'card-' + rows[0][0].ci : 'card');
     return `<li class="bag-group"><img src="${pic}" alt=""><div class="bag-g">
-      <b>${p.name}</b><span class="bag-unit">${brl(p.finalPrice)} cada</span>
-      ${rows.map(([i, k]) => `<div class="bag-row"><span>${i.color || ''}${i.size ? ' · ' + i.size : ''}</span>
+      <b>${esc(p.name)}</b><span class="bag-unit">${brl(p.finalPrice)} cada</span>
+      ${rows.map(([i, k]) => `<div class="bag-row"><span>${esc(i.color || '')}${i.size ? ' · ' + esc(i.size) : ''}</span>
         <span class="qty"><button type="button" data-q="${k}" data-d="-1" aria-label="Menos">−</button><b>${i.qty}</b><button type="button" data-q="${k}" data-d="1" aria-label="Mais">+</button></span>
         <span>${brl(p.finalPrice * i.qty)}</span></div>`).join('')}
     </div></li>`;

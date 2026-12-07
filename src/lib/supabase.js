@@ -29,13 +29,22 @@ const MSG = {
   cep_invalido: 'CEP inválido: confira os 8 números.',
   cpf_invalido: 'CPF inválido: confira os números.',
   frete_expirado: 'O frete expirou ou mudou. Escolha a forma de envio de novo.',
+  muitos_itens_pendentes: 'Você já tem muitas peças reservadas em pedidos sem pagamento. Pague ou fale com a gente no WhatsApp.',
+  use_cancelar_pedido: 'Para cancelar use o botão "Cancelar e devolver estoque".',
+  pedido_cancelado: 'Pedido cancelado não pode ser reaberto.',
   'Invalid login credentials': 'E-mail ou senha incorretos.',
   'Email not confirmed': 'Confirme seu e-mail pelo link que enviamos.',
   'User already registered': 'Já existe uma conta com esse e-mail.',
-  'Password should be at least 6 characters': 'A senha precisa ter pelo menos 6 caracteres.',
+  'known to be weak': 'Essa senha é fraca ou já vazou na internet. Escolha outra.',
+  'Password should': 'A senha precisa ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número.',
 };
 export function friendly(err) {
   const m = err?.message || String(err || '');
   for (const k in MSG) if (m.includes(k)) return k === 'estoque_insuficiente' ? m.replace('estoque_insuficiente:', 'Estoque insuficiente:') : MSG[k];
-  return m || 'Algo deu errado. Tente de novo.';
+  // erro técnico do banco (nome de tabela, coluna, regra interna) não vai para a tela: ajuda quem tenta invadir
+  if (!m || /violates|constraint|relation|column|function|syntax|permission denied|duplicate key|null value|schema|operator|invalid input|PGRST|JWT/i.test(m)) {
+    if (m) console.warn('erro interno:', m);
+    return 'Algo deu errado. Tente de novo.';
+  }
+  return m;
 }

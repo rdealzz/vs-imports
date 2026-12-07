@@ -63,7 +63,7 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     <a href="${page('quem-somos.html')}">Quem somos nós?</a>
   </nav>
   <div class="sh-search" id="search" hidden>
-    <form class="sh-search-form" role="search" onsubmit="return false">${ICON.search}
+    <form class="sh-search-form" role="search">${ICON.search}
       <input id="search-q" type="search" placeholder="O que você está buscando?" autocomplete="off" aria-label="Buscar produtos">
       <button class="sh-icon" type="button" id="search-close" aria-label="Fechar busca">×</button>
     </form>
@@ -132,6 +132,7 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     const box = $('#search'), q = $('#search-q'), out = $('#search-results'), ob = $('#search-open');
     const set = (on) => { box.hidden = !on; ob.setAttribute('aria-expanded', String(on)); if (on) q.focus(); else { q.value = ''; out.innerHTML = ''; } };
     ob.addEventListener('click', () => set(box.hidden));
+    box.querySelector('form').addEventListener('submit', (e) => e.preventDefault()); // Enter não recarrega a página (sem onsubmit inline: CSP)
     $('#search-close').addEventListener('click', () => set(false));
     q.addEventListener('input', () => {
       const t = norm(q.value.trim());

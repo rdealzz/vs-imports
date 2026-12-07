@@ -96,7 +96,7 @@ function renderSummary() {
   const disc = eligible ? Math.round(sub * 5) / 100 : 0;
   // frete oficial vem do banco pelo CEP do endereço escolhido
   const a = delivery() === 'entrega' ? addresses.find((x) => x.id === addrId) : null;
-  const key = a ? `${a.cep}|${sub}` : '';
+  const key = a ? `${a.cep}|${sub}|${list.map((i) => `${i.id}:${i.qty}`).join(',')}` : '';
   $('#ship-pick').hidden = !a;
   if (a && shipKey !== key) {
     shipKey = key; ship = null; shipOpts = []; quoteId = null; $('#ship-opts').innerHTML = '<li class="small">Calculando o frete…</li>';
