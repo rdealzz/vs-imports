@@ -18,7 +18,8 @@ const hex = (c) => '#' + Number(c).toString(16).padStart(6, '0');
 const CH = { site: 'Site', loja: 'Loja', instagram: 'Instagram', whatsapp: 'WhatsApp' };
 const ROLE = { cliente: 'Cliente', vendedor: 'Vendedor', dono: 'Dono (administrador)', dev: 'Desenvolvedor' };
 const PAY = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro' };
-const PRESETS = { camisetas: ['P', 'M', 'G', 'GG', 'XG'], bermudas: ['38', '40', '42', '44', '46'], tenis: ['37', '38', '39', '40', '41', '42', '43', '44'], bones: ['Único'], acessorios: ['Único'] };
+const ROUPA = ['P', 'M', 'G', 'GG', 'XG'], NUM = ['38', '40', '42', '44', '46'], PE = ['37', '38', '39', '40', '41', '42', '43', '44'];
+const PRESETS = { camisetas: ROUPA, polos: ROUPA, inverno: ROUPA, conjuntos: ROUPA, bermudas: NUM, calcas: NUM, calcados: PE, tenis: PE, bones: ['Único'], acessorios: ['Único'] };
 
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
@@ -59,37 +60,53 @@ auth.on(async (user, profile) => {
 });
 
 /* ============================================================ navegação */
-const VIEWS = { resumo: openResumo, vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: loadReport, ajustes: loadSettings };
+const VIEWS = { resumo: () => openPin('resumo'), vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: () => openPin('relatorio'), ajustes: loadSettings };
 function go(v) {
   if (!VIEWS[v] || ($(`[data-go="${v}"]`)?.hasAttribute('data-owner') && !auth.isOwner)) v = 'resumo';
-  if (v !== 'resumo') lockResumo();
+  if (!PIN_VIEWS[v]) lockResumo();
   $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
   $$('[data-go]').forEach((b) => (b.getAttribute('data-go') === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   history.replaceState(null, '', '#' + v);
   scrollTo(0, 0);
-  VIEWS[v]().catch((e) => toast(friendly(e), true));
+  VIEWS[v]().catch((e) => finErr(e, v));
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
 /* =============================================================== resumo */
-// PIN: o Resumo (faturamento) só abre com o PIN do dono, conferido no banco.
-// Trava de novo ao sair da aba, ao recarregar a página e após 5 min sem uso.
-let rUnlocked = false, rIdle;
+// PIN: o faturamento (Resumo e Relatório) só abre com o PIN do dono, conferido no banco.
+// O banco também recusa os números sem o PIN (não dá para puxar pelo console).
+// Trava de novo ao sair dessas abas, ao recarregar a página e após 5 min sem uso.
+let rUnlocked = false, rIdle, pinView = 'resumo';
 const PIN_IDLE = 5 * 60 * 1000;
-function lockResumo() {
+const PIN_VIEWS = { resumo: { body: '#r-body', load: () => loadResumo(), title: 'Resumo protegido' },
+  relatorio: { body: '#rep-body', load: () => loadReport(), title: 'Relatório protegido' } };
+function lockResumo(server = true) {
+  const was = rUnlocked;
   rUnlocked = false; clearTimeout(rIdle);
-  $('#r-body').hidden = true; $('#r-lock').hidden = false;
+  $('#r-body').hidden = true; $('#rep-body').hidden = true; $('#r-lock').hidden = false;
   // apaga os números da tela para não ficarem no HTML
-  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal'].forEach((s) => ($(s).innerHTML = ''));
+  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal', '#report'].forEach((s) => ($(s).innerHTML = ''));
+  if (was && server) rpc('resumo_pin_lock').catch(() => {});
 }
-function touchResumo() { if (!rUnlocked) return; clearTimeout(rIdle); rIdle = setTimeout(() => { lockResumo(); if (location.hash === '#resumo') openResumo(); }, PIN_IDLE); }
+// o banco travou (PIN venceu): pede o PIN de novo
+function finErr(e, v) {
+  if (/pin_necessario/.test(e?.message || '') && PIN_VIEWS[v]) { rUnlocked = false; lockResumo(false); openPin(v).catch(() => {}); toast(friendly(e), true); return; }
+  toast(friendly(e), true);
+}
+function touchResumo() { if (!rUnlocked) return; clearTimeout(rIdle); rIdle = setTimeout(() => { lockResumo(); const v = location.hash.slice(1); if (PIN_VIEWS[v]) openPin(v); }, PIN_IDLE); }
 ['click', 'keydown', 'pointermove', 'scroll'].forEach((ev) => addEventListener(ev, touchResumo, { passive: true }));
 let pinMode = 'check';
-async function openResumo() {
-  if (rUnlocked) { $('#r-lock').hidden = true; $('#r-body').hidden = false; touchResumo(); return loadResumo(); }
-  lockResumo();
+async function openPin(view) {
+  pinView = view;
+  const cfg = PIN_VIEWS[view], sec = $('#v-' + view);
+  if ($('#r-lock').parentElement !== sec) sec.prepend($('#r-lock'));
+  $('#pin-title').textContent = cfg.title;
+  if (rUnlocked) { $('#r-lock').hidden = true; $(cfg.body).hidden = false; touchResumo(); return cfg.load(); }
+  lockResumo(false);
   const f = $('#pin-form'); f.reset();
   const st = await rpc('resumo_pin_status');
+  // Relatório sem PIN criado: abre direto (o PIN é criado no Resumo ou em Ajustes)
+  if (st === 'sem_pin' && view === 'relatorio') { $('#r-lock').hidden = true; $(cfg.body).hidden = false; return cfg.load(); }
   pinMode = st === 'sem_pin' ? (auth.isOwner ? 'create' : 'none') : 'check';
   f.pin2.hidden = pinMode !== 'create'; f.pin2.required = pinMode === 'create';
   f.pin.hidden = pinMode === 'none'; $('#pin-go').hidden = pinMode === 'none';
@@ -112,20 +129,20 @@ $('#pin-form').addEventListener('submit', async (e) => {
     } else if (!(await rpc('resumo_pin_check', { p_pin: pin }))) {
       f.pin.value = ''; f.pin.focus(); toast('PIN incorreto.', true); return;
     }
-    rUnlocked = true; f.reset(); await openResumo();
+    rUnlocked = true; f.reset(); await openPin(pinView);
   } catch (err) { toast(err?.message?.includes('PIN') ? err.message : friendly(err), true); }
   finally { btn.disabled = false; }
 });
-$('#r-lockbtn').addEventListener('click', () => { lockResumo(); openResumo(); });
+$('#r-lockbtn').addEventListener('click', () => { lockResumo(); openPin('resumo'); });
 $('#pin-forgot').addEventListener('click', async () => {
   const pass = prompt('Para apagar o PIN, digite a senha da sua conta (' + auth.user.email + '):');
   if (!pass) return;
   const { error } = await supabase.auth.signInWithPassword({ email: auth.user.email, password: pass });
   if (error) { toast('Senha incorreta.', true); return; }
-  try { await rpc('resumo_pin_reset'); toast('PIN apagado. Crie um novo.'); openResumo(); } catch (err) { toast(friendly(err), true); }
+  try { await rpc('resumo_pin_reset'); toast('PIN apagado. Crie um novo.'); openPin('resumo'); } catch (err) { toast(friendly(err), true); }
 });
 let rPeriod = 'hoje';
-$('#r-period').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; rPeriod = b.dataset.p; $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadResumo(); });
+$('#r-period').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; rPeriod = b.dataset.p; $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadResumo().catch((e) => finErr(e, 'resumo')); });
 async function periodRange(kind, offset = 0) {
   if (kind === 'hoje') { const t = iso(new Date()); return { from: t, to: t, label: 'Hoje, ' + br(t) }; }
   if (kind === 'ontem') { const d = new Date(); d.setDate(d.getDate() - 1); const t = iso(d); return { from: t, to: t, label: br(t) }; }
@@ -779,7 +796,9 @@ async function openForm(id) {
   pf.reset();
   $('#pf-title').textContent = p ? 'Editar peça' : 'Nova peça';
   pf.id.value = p?.id || ''; pf.id.readOnly = !!p; pf.name.value = p?.name || '';
-  pf.category.value = p?.cat || 'camisetas'; pf.model.value = p?.model || 'tee'; pf.description.value = p?.desc || '';
+  const cat = p?.cat || 'camisetas';
+  if (![...pf.category.options].some((o) => o.value === cat)) pf.category.add(new Option(cat, cat));
+  pf.category.value = cat; pf.model.value = p?.model || 'tee'; pf.description.value = p?.desc || '';
   pf.price.value = p ? p.price : ''; pf.cost.value = p && costs.has(p.id) ? costs.get(p.id) : '';
   pf.promo_price.value = p?.compareAt ? p.finalPrice : '';
   pf.promo_until.value = p?.promoUntil ? iso(p.promoUntil) : '';
@@ -878,6 +897,8 @@ pf.addEventListener('submit', async (e) => {
   if (!pf.name.value.trim()) { msg.textContent = 'Dê um nome para a peça.'; pf.name.focus(); return; }
   if (!/^[a-z0-9-]{3,60}$/.test(id)) { msg.textContent = 'Código inválido: use letras minúsculas, números e hífen.'; pf.id.focus(); return; }
   if (!(+pf.price.value >= 0) || pf.price.value === '') { msg.textContent = 'Informe o preço de venda.'; pf.price.focus(); return; }
+  if (!(+pf.promo_price.value > 0)) { pf.promo_price.value = ''; pf.promo_until.value = ''; } // 0 ou vazio = sem promoção
+  if (!pf.category.value) { msg.textContent = 'Escolha a categoria da peça.'; pf.category.focus(); return; }
   if (pf.promo_price.value && +pf.promo_price.value >= +pf.price.value) { msg.textContent = 'O preço promocional precisa ser menor que o preço normal.'; pf.promo_price.focus(); return; }
   if (!form.colors.length || !form.sizes.length) { msg.textContent = 'Adicione ao menos uma cor e um tamanho.'; return; }
   if (new Set(form.colors.map((c) => c.n.toLowerCase())).size !== form.colors.length) { msg.textContent = 'Há cores com o mesmo nome.'; return; }
@@ -937,8 +958,8 @@ $('#exp-list').addEventListener('click', async (e) => {
 
 /* ============================================================ relatório */
 let repOffset = 0, rep = null;
-$('#rep-prev').addEventListener('click', () => { repOffset--; loadReport(); });
-$('#rep-next').addEventListener('click', () => { repOffset++; loadReport(); });
+$('#rep-prev').addEventListener('click', () => { repOffset--; loadReport().catch((e) => finErr(e, 'relatorio')); });
+$('#rep-next').addEventListener('click', () => { repOffset++; loadReport().catch((e) => finErr(e, 'relatorio')); });
 async function loadReport() {
   const [p] = await rpc('commercial_period', { p_offset: repOffset });
   const from = p.period_start, to = p.period_end;
@@ -974,7 +995,7 @@ $('#rep-pdf').addEventListener('click', () => {
 });
 $('#rep-close').addEventListener('click', async () => {
   if (!rep || !confirm(`Fechar o mês de ${br(rep.from)} a ${br(rep.to)}? Os números atuais ficam registrados (pode fechar de novo para atualizar).`)) return;
-  try { await rpc('close_month', { p_from: rep.from, p_to: rep.to }); toast('Mês fechado'); loadReport(); } catch (err) { toast(friendly(err), true); }
+  try { await rpc('close_month', { p_from: rep.from, p_to: rep.to }); toast('Mês fechado'); loadReport(); } catch (err) { finErr(err, 'relatorio'); }
 });
 
 /* ============================================================ ajustes */

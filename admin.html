@@ -47,7 +47,7 @@
       <div class="r-lock" id="r-lock">
         <form class="panel pin-card" id="pin-form" autocomplete="off">
           <span class="pin-ico" aria-hidden="true">🔒</span>
-          <h1>Resumo protegido</h1>
+          <h1 id="pin-title">Resumo protegido</h1>
           <p class="muted" id="pin-msg">Digite o PIN para ver o faturamento.</p>
           <input class="pin-in" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" required>
           <input class="pin-in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Repita o PIN" placeholder="Repita o PIN" hidden>
@@ -296,6 +296,7 @@
 
     <!-- RELATÓRIO -->
     <section class="view" id="v-relatorio" hidden>
+      <div id="rep-body" hidden>
       <header class="v-head">
         <h1>Relatório do mês</h1>
         <div class="filters-row">
@@ -307,6 +308,7 @@
         </div>
       </header>
       <div class="report" id="report"></div>
+      </div>
     </section>
 
     <!-- AJUSTES -->
@@ -425,7 +427,7 @@
       <div class="grid2">
         <label class="fld grow">Nome<input name="name" required maxlength="120" placeholder="Ex.: Camiseta VS Classic"></label>
         <label class="fld">Código<input name="id" required pattern="[a-z0-9-]{3,60}" placeholder="gerado do nome"></label>
-        <label class="fld">Categoria<select name="category"><option value="camisetas">Camisetas</option><option value="bones">Bonés</option><option value="tenis">Tênis</option><option value="bermudas">Bermudas</option><option value="acessorios">Acessórios</option></select></label>
+        <label class="fld">Categoria<select name="category"><option value="camisetas">Camisetas</option><option value="polos">Polos</option><option value="bermudas">Bermudas</option><option value="calcas">Calças</option><option value="conjuntos">Conjuntos</option><option value="inverno">Inverno</option><option value="bones">Bonés</option><option value="calcados">Calçados</option><option value="acessorios">Acessórios</option></select></label>
         <label class="fld">Modelo 3D<select name="model"><option value="tee">Camiseta</option><option value="cap">Boné</option><option value="shoe">Tênis</option><option value="shorts">Bermuda</option></select></label>
       </div>
       <label class="fld">Descrição<textarea name="description" rows="3" maxlength="2000"></textarea></label>
@@ -434,7 +436,7 @@
       <div class="grid4">
         <label class="fld">Custo (quanto pagou)<input name="cost" type="number" inputmode="decimal" min="0" step="0.01"></label>
         <label class="fld">Preço de venda<input name="price" type="number" inputmode="decimal" min="0" step="0.01" required></label>
-        <label class="fld">Promoção: preço por<input name="promo_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="sem promoção"></label>
+        <label class="fld">Promoção: preço por<input name="promo_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="sem promoção (vazio ou 0)"></label>
         <label class="fld">Promoção até<input name="promo_until" type="date"></label>
       </div>
       <p class="margin" id="pf-margin"></p>
