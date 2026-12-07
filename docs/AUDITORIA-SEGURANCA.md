@@ -50,3 +50,20 @@ Checklist de 14 ataques comuns, conferido no código e no banco de produção (S
 - **Reserva de estoque:** o pedido pendente segura o estoque por 48 h (até 5 pedidos por conta). Se alguém abusar, reduzir para 24 h em `expire_pending_orders` e no `HOURS` do `pagamento-criar`.
 - **`check_signup`** diz se um e-mail ou telefone já tem conta (ajuda no cadastro, mas permite descobrir quem é cliente). Manter, ou trocar por mensagem genérica.
 - **Ao adicionar um serviço externo** (pixel de anúncio, chat, outro iframe), incluir o domínio dele na CSP do `vercel.json`, senão o navegador bloqueia.
+
+## Pentest (simulação de invasor)
+
+Ataques reais contra o banco de produção, rodando como o papel que a API usa (`anon` e `authenticated`), cada um numa transação desfeita no final. Nenhum dado foi alterado.
+
+| Frente | Ataques | Resultado |
+|---|---|---|
+| Sem login, só com a chave pública | ler contas, pedidos, itens, custos, despesas, estoque, endereços, config e PDFs; chamar `set_role`, `finance_summary`, `accounts_list`, `upsert_product`; gravar direto em produtos e perfis | todos bloqueados |
+| Conta comum (IDOR e escalonamento) | ver dados de outros clientes; virar dono pela função, pela tabela e pelo cadastro (`role: dono` nos metadados); faturamento; criar e excluir produto; zerar preço; marcar pedido como pago; inflar estoque | todos bloqueados |
+| Checkout | `price: 0,01` forjado (ignorado, cobrou o preço real), quantidade negativa, quantidade 999 | todos bloqueados |
+| Storage | gravar PDF na pasta de outro cliente; `../` no nome (fica na própria pasta: o nome é literal); cliente subindo arquivo no bucket público | todos bloqueados |
+| Injeção de SQL | funções de busca usam parâmetros, sem SQL montado por texto | sem brecha |
+| Varredura de caminhos | `.env`, `.git`, `package.json`, `seed.sql`, `wp-admin`, `phpmyadmin`, backups, `../etc/passwd` e outros 30 | 404; o site publicado não tem source map nem segredo |
+
+**Brechas encontradas e corrigidas:**
+- **Enumeração de clientes:** `check_signup` (pública e sem limite) dizia se um WhatsApp ou e-mail era cliente. Agora só valida o formato (`20261207300000_pentest_enumeracao.sql`); a duplicidade segue barrada na criação da conta.
+- **Erro técnico na tela:** mensagem crua do banco (tabela, coluna, regra) aparecia para o usuário. Agora vira "Algo deu errado" e o detalhe fica só no console.
