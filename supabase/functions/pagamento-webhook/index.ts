@@ -1,4 +1,4 @@
-// Avisos do Asaas (Integrações → Webhooks). Confere o token do aviso (só avisa no log) e não confia no conteúdo:
+// Avisos do Asaas (Integrações → Webhooks). Confere o token do aviso (token errado = ignorado) e não confia no conteúdo:
 // pega só o id da cobrança e consulta o Asaas direto. Pago + valor certo + pedido pendente => pedido "pago".
 // Sempre responde 200 (com erro o Asaas pausa a fila de avisos).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -26,13 +26,23 @@ const get = async (path: string) => {
   return r.ok ? r.json() : null;
 };
 const ok = (t = 'ok') => new Response(t, { status: 200 });
+// comparação em tempo constante (não revela o token pelo tempo de resposta)
+const igual = (a: string, b: string) => {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+};
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return ok();
   try {
-    // token diferente: só registra. Não recusa (o Asaas penaliza a fila a cada erro) e é seguro seguir,
-    // porque o conteúdo do aviso não é usado: a cobrança é consultada direto no Asaas com a nossa chave.
-    if (!HOOK || req.headers.get('asaas-access-token') !== HOOK) console.warn('webhook: token ausente ou diferente do ASAAS_WEBHOOK_TOKEN');
+    // Com ASAAS_WEBHOOK_TOKEN configurado, aviso com token errado é ignorado (responde 200 para não pausar a fila).
+    // O conteúdo nunca foi confiável (a cobrança é consultada no Asaas), mas sem essa trava qualquer um podia
+    // inundar este endereço e gastar o limite de chamadas da API do Asaas, derrubando o checkout.
+    // Se um pagamento real não confirmar, a tela de pagamento ainda confere direto no Asaas (consultar).
+    if (!HOOK) console.warn('webhook: configure ASAAS_WEBHOOK_TOKEN (Secrets) e o mesmo token no painel do Asaas');
+    else if (!igual(req.headers.get('asaas-access-token') || '', HOOK)) { console.warn('webhook: token diferente do ASAAS_WEBHOOK_TOKEN, aviso ignorado'); return ok('ignorado'); }
     const body = await req.json().catch(() => ({}));
     const id = String(body?.payment?.id || '').replace(/[^\w-]/g, '').slice(0, 40);
     if (!String(body.event || '').startsWith('PAYMENT_') || !id || !KEY) return ok('ignorado');
