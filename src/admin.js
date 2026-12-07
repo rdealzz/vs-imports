@@ -59,9 +59,10 @@ auth.on(async (user, profile) => {
 });
 
 /* ============================================================ navegação */
-const VIEWS = { resumo: loadResumo, vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: loadReport, ajustes: loadSettings };
+const VIEWS = { resumo: openResumo, vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: loadReport, ajustes: loadSettings };
 function go(v) {
   if (!VIEWS[v] || ($(`[data-go="${v}"]`)?.hasAttribute('data-owner') && !auth.isOwner)) v = 'resumo';
+  if (v !== 'resumo') lockResumo();
   $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
   $$('[data-go]').forEach((b) => (b.getAttribute('data-go') === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   history.replaceState(null, '', '#' + v);
@@ -71,6 +72,58 @@ function go(v) {
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
 /* =============================================================== resumo */
+// PIN: o Resumo (faturamento) só abre com o PIN do dono, conferido no banco.
+// Trava de novo ao sair da aba, ao recarregar a página e após 5 min sem uso.
+let rUnlocked = false, rIdle;
+const PIN_IDLE = 5 * 60 * 1000;
+function lockResumo() {
+  rUnlocked = false; clearTimeout(rIdle);
+  $('#r-body').hidden = true; $('#r-lock').hidden = false;
+  // apaga os números da tela para não ficarem no HTML
+  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal'].forEach((s) => ($(s).innerHTML = ''));
+}
+function touchResumo() { if (!rUnlocked) return; clearTimeout(rIdle); rIdle = setTimeout(() => { lockResumo(); if (location.hash === '#resumo') openResumo(); }, PIN_IDLE); }
+['click', 'keydown', 'pointermove', 'scroll'].forEach((ev) => addEventListener(ev, touchResumo, { passive: true }));
+let pinMode = 'check';
+async function openResumo() {
+  if (rUnlocked) { $('#r-lock').hidden = true; $('#r-body').hidden = false; touchResumo(); return loadResumo(); }
+  lockResumo();
+  const f = $('#pin-form'); f.reset();
+  const st = await rpc('resumo_pin_status');
+  pinMode = st === 'sem_pin' ? (auth.isOwner ? 'create' : 'none') : 'check';
+  f.pin2.hidden = pinMode !== 'create'; f.pin2.required = pinMode === 'create';
+  f.pin.hidden = pinMode === 'none'; $('#pin-go').hidden = pinMode === 'none';
+  f.pin.placeholder = pinMode === 'create' ? 'Novo PIN (4 a 8 números)' : 'PIN';
+  $('#pin-forgot').hidden = !(auth.isOwner && pinMode === 'check');
+  $('#pin-go').textContent = pinMode === 'create' ? 'Criar PIN e abrir' : 'Abrir';
+  $('#pin-msg').textContent = pinMode === 'create' ? 'Crie um PIN de 4 a 8 números para proteger o faturamento. Só quem souber o PIN vê esta aba.'
+    : pinMode === 'none' ? 'O dono ainda não criou o PIN do Resumo. Peça para ele entrar no painel e criar.'
+    : 'Digite o PIN para ver o faturamento.';
+  if (pinMode !== 'none') setTimeout(() => f.pin.focus(), 60);
+}
+$('#pin-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, pin = f.pin.value.trim();
+  if (!/^\d{4,8}$/.test(pin)) { toast('O PIN tem de 4 a 8 números.', true); return; }
+  const btn = $('#pin-go'); btn.disabled = true;
+  try {
+    if (pinMode === 'create') {
+      if (pin !== f.pin2.value.trim()) { toast('Os dois PINs não são iguais.', true); return; }
+      await rpc('resumo_pin_set', { p_new: pin, p_current: null }); toast('PIN criado. Guarde bem!');
+    } else if (!(await rpc('resumo_pin_check', { p_pin: pin }))) {
+      f.pin.value = ''; f.pin.focus(); toast('PIN incorreto.', true); return;
+    }
+    rUnlocked = true; f.reset(); await openResumo();
+  } catch (err) { toast(err?.message?.includes('PIN') ? err.message : friendly(err), true); }
+  finally { btn.disabled = false; }
+});
+$('#r-lockbtn').addEventListener('click', () => { lockResumo(); openResumo(); });
+$('#pin-forgot').addEventListener('click', async () => {
+  const pass = prompt('Para apagar o PIN, digite a senha da sua conta (' + auth.user.email + '):');
+  if (!pass) return;
+  const { error } = await supabase.auth.signInWithPassword({ email: auth.user.email, password: pass });
+  if (error) { toast('Senha incorreta.', true); return; }
+  try { await rpc('resumo_pin_reset'); toast('PIN apagado. Crie um novo.'); openResumo(); } catch (err) { toast(friendly(err), true); }
+});
 let rPeriod = 'hoje';
 $('#r-period').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; rPeriod = b.dataset.p; $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadResumo(); });
 async function periodRange(kind, offset = 0) {
@@ -1018,11 +1071,19 @@ $('#sender-form').postal_code.addEventListener('input', async (e) => {
   } catch {}
 });
 async function loadSettings() {
-  loadShipping(); loadReels(); loadSender(); loadSfStatus();
+  loadPinSet(); loadShipping(); loadReels(); loadSender(); loadSfStatus();
   const { data } = await supabase.from('store_settings').select('month_start_day, monthly_goal').maybeSingle();
   $('#set-form').day.value = data?.month_start_day || 1; $('#set-form').goal.value = data?.monthly_goal ?? ''; previewPeriod();
   loadTeam();
 }
+async function loadPinSet() { try { const st = await rpc('resumo_pin_status'); $('#pin-cur-fld').hidden = st === 'sem_pin'; $('#pin-set-form').reset(); } catch {} }
+$('#pin-set-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, pin = f.pin.value.trim();
+  if (!/^\d{4,8}$/.test(pin)) { toast('O PIN tem de 4 a 8 números.', true); return; }
+  if (pin !== f.pin2.value.trim()) { toast('Os dois PINs novos não são iguais.', true); return; }
+  try { await rpc('resumo_pin_set', { p_new: pin, p_current: f.cur.value.trim() || null }); toast('PIN do Resumo salvo'); loadPinSet(); }
+  catch (err) { toast(err?.message?.includes('PIN') ? err.message : friendly(err), true); }
+});
 async function previewPeriod() { try { const [p] = await rpc('commercial_period', {}); $('#set-preview').textContent = `Mês atual: ${br(p.period_start)} a ${br(p.period_end)}`; } catch {} }
 $('#set-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const d = +e.target.day.value;

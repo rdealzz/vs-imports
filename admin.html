@@ -44,8 +44,22 @@
   <main class="adm-main">
     <!-- RESUMO -->
     <section class="view" id="v-resumo">
+      <div class="r-lock" id="r-lock">
+        <form class="panel pin-card" id="pin-form" autocomplete="off">
+          <span class="pin-ico" aria-hidden="true">🔒</span>
+          <h1>Resumo protegido</h1>
+          <p class="muted" id="pin-msg">Digite o PIN para ver o faturamento.</p>
+          <input class="pin-in" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" required>
+          <input class="pin-in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Repita o PIN" placeholder="Repita o PIN" hidden>
+          <button class="pill solid lg" type="submit" id="pin-go">Abrir</button>
+          <button class="link" type="button" id="pin-forgot" hidden>Esqueci o PIN</button>
+          <div class="quick pin-quick"><button type="button" data-quick="vender"><b>＋</b>Nova venda</button></div>
+        </form>
+      </div>
+      <div id="r-body" hidden>
       <header class="v-head">
         <h1>Resumo</h1>
+        <button class="pill sm" type="button" id="r-lockbtn" title="Bloquear o Resumo">🔒 Bloquear</button>
         <div class="seg" id="r-period" role="group" aria-label="Período">
           <button data-p="hoje" aria-pressed="true">Hoje</button>
           <button data-p="mes" aria-pressed="false">Mês comercial</button>
@@ -68,6 +82,7 @@
       </div>
       <div class="panel"><h2>Dia a dia</h2><div class="chart" id="chart"></div></div>
       <div class="panel"><h2>Estoque baixo</h2><ul class="low" id="low"></ul></div>
+      </div>
     </section>
 
     <!-- COMPRAS (entrada de mercadoria) -->
@@ -305,6 +320,14 @@
           <label class="fld">Meta de faturamento do mês (R$)<input name="goal" type="number" inputmode="decimal" min="0" step="100" placeholder="Ex.: 30000"></label>
           <p class="period-label" id="set-preview"></p>
           <button class="pill solid" type="submit">Salvar</button>
+        </form>
+        <form class="panel" id="pin-set-form" autocomplete="off">
+          <h2>PIN do Resumo</h2>
+          <p class="muted">A aba Resumo (faturamento, lucro e meta) só abre com este PIN. Ela volta a travar ao sair da aba, ao recarregar a página e depois de 5 minutos parada.</p>
+          <label class="fld" id="pin-cur-fld">PIN atual<input name="cur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+          <label class="fld">Novo PIN (4 a 8 números)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
+          <label class="fld">Repita o novo PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
+          <button class="pill solid" type="submit">Salvar PIN</button>
         </form>
         <form class="panel" id="reels-form">
           <h2>Vídeos do Instagram (home)</h2>
