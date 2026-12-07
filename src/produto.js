@@ -7,6 +7,7 @@ import { cardHTML, priceHTML } from './ui/card.js';
 import { renderFooter } from './ui/footer.js';
 import { initHeader } from './ui/header.js';
 import { mountCalc } from './lib/shipping.js';
+import { esc } from './lib/esc.js';
 
 const $ = (s) => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
@@ -28,7 +29,7 @@ function render() {
   size = p.sizes.length === 1 ? p.sizes[0] : '';
   document.title = `${p.name} | VS Imports`;
   const cat = CATEGORIES.find((c) => c.id === p.cat) || { name: p.cat };
-  $('#crumb').innerHTML = `<a href="./#catalogo">Catálogo</a> / ${cat.name}`;
+  $('#crumb').innerHTML = `<a href="./#catalogo">Catálogo</a> / ${esc(cat.name)}`;
   $('#name').textContent = p.name;
   const pct = discountPct(p);
   $('#price').innerHTML = priceHTML(p) + (pct ? ` <span class="badge sale inline">-${pct}%</span>` : '');
@@ -40,7 +41,7 @@ function render() {
 
 function renderColors() {
   const colors = $('#colors');
-  colors.innerHTML = p.colors.map((c, i) => `<button type="button" style="background:${hex(c.c)}" aria-label="${c.n}${colorAvailable(p, c.n) ? '' : ' (esgotado)'}" aria-pressed="${i === ci}" data-i="${i}" class="${colorAvailable(p, c.n) ? '' : 'out'}"></button>`).join('');
+  colors.innerHTML = p.colors.map((c, i) => `<button type="button" style="background:${hex(c.c)}" aria-label="${esc(c.n)}${colorAvailable(p, c.n) ? '' : ' (esgotado)'}" aria-pressed="${i === ci}" data-i="${i}" class="${colorAvailable(p, c.n) ? '' : 'out'}"></button>`).join('');
   $('#color-name').textContent = p.colors[ci].n + (colorAvailable(p, p.colors[ci].n) ? '' : ' · esgotado');
 }
 function renderSizes() {
@@ -49,7 +50,7 @@ function renderSizes() {
     const st = variantStock(p, color, s);
     const out = st === 0;
     if (out && size === s) size = '';
-    return `<button type="button" aria-pressed="${s === size}" ${out ? 'disabled aria-label="' + s + ' esgotado"' : ''} data-s="${s}">${s}${st != null && st > 0 && st <= 2 ? `<small>últimas ${st}</small>` : ''}</button>`;
+    return `<button type="button" aria-pressed="${s === size}" ${out ? 'disabled aria-label="' + esc(s) + ' esgotado"' : ''} data-s="${esc(s)}">${esc(s)}${st != null && st > 0 && st <= 2 ? `<small>últimas ${st}</small>` : ''}</button>`;
   }).join('');
 }
 function renderThumbs() {
@@ -93,7 +94,7 @@ function showView(v) {
   if (v !== '3d') {
     const src = JSON.parse(thumbs.dataset.pics || '[]')[+v];
     if (!ph) { ph = document.createElement('div'); ph.className = 'pdp-photo'; media.insertBefore(ph, $('.pdp-media-ui')); }
-    ph.innerHTML = `<img src="${src}" alt="${p.name}, foto ${+v + 1}" decoding="async">`;
+    ph.innerHTML = `<img src="${src}" alt="${esc(p.name)}, foto ${+v + 1}" decoding="async">`;
   } else ph?.remove();
 }
 $('#thumbs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });
@@ -104,7 +105,7 @@ function related() {
 }
 
 const start3d = () => import('./three/viewer.js').then(({ ProductViewer }) => { viewer = new ProductViewer($('#pdp-3d'), p, ci); })
-  .catch(() => { $('#pdp-3d').innerHTML = `<img src="${img(p.id)}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover">`; });
+  .catch(() => { $('#pdp-3d').innerHTML = `<img src="${img(p.id)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover">`; });
 if (catalog.length) { render(); related(); start3d(); }
 mountCalc($('#ship'), () => bag.subtotal() + (p?.finalPrice || 0));
 // dados vivos do banco (preço, promoção, fotos, estoque)
