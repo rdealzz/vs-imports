@@ -16,5 +16,4 @@ export async function senhaVazada(senha) {
   }
 }
 
-export const SENHA_MIN = 8;
 export const MSG_VAZADA = 'Essa senha já apareceu em vazamentos de dados na internet e é fácil de ser descoberta. Escolha outra.';

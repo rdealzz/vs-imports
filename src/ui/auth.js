@@ -3,9 +3,12 @@ import { supabase, hasSupabase, friendly } from '../lib/supabase.js';
 import { brl } from '../data/products.js';
 import { openAddressBook } from './addresses.js';
 import { esc } from '../lib/esc.js';
-import { senhaVazada, SENHA_MIN, MSG_VAZADA } from '../lib/pwned.js';
+import { senhaVazada, MSG_VAZADA } from '../lib/pwned.js';
 
 let user = null, profile = null;
+// senha nova (cadastro e troca): 8+ caracteres, com maiúscula, minúscula e número (mesma regra do Supabase Auth)
+const PW_RULE = 'A senha precisa ter pelo menos 8 caracteres, com letra maiúscula, minúscula e número.';
+const strongPassword = (pw) => pw.length >= 8 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /\d/.test(pw);
 const subs = new Set();
 export const auth = {
   get user() { return user; }, get profile() { return profile; },
@@ -61,6 +64,7 @@ const MODAL = `
           <label class="lf pw" data-only="entrar criar"><input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder=" "><span>Senha</span>${EYE}</label>
           <label class="lf pw" data-only="criar"><input name="password2" type="password" autocomplete="new-password" minlength="8" placeholder=" "><span>Confirmar senha</span>${EYE}</label>
         </div>
+        <p class="small" data-only="criar">Senha com pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
         <div class="auth-row" data-only="entrar"><span></span><button class="link" type="button" data-tab="recuperar">Esqueci minha senha</button></div>
         <label class="check" data-only="criar"><input name="optin" type="checkbox" checked> Quero receber os lançamentos e ofertas</label>
         <p class="auth-msg" id="auth-msg" role="status" aria-live="polite"></p>
@@ -113,7 +117,9 @@ async function submit(e) {
   const f = e.target, msg = document.getElementById('auth-msg'), go = document.getElementById('auth-go');
   const email = f.email.value.trim(), password = f.password.value;
   if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = 'Digite um e-mail válido.'; f.email.focus(); return; }
-  if (mode !== 'recuperar' && password.length < (mode === 'criar' ? SENHA_MIN : 6)) { msg.textContent = `A senha precisa ter pelo menos ${mode === 'criar' ? SENHA_MIN : 6} caracteres.`; f.password.focus(); return; }
+  // entrar: aceita as senhas antigas (6+); criar: regra forte
+  if (mode === 'entrar' && password.length < 6) { msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; f.password.focus(); return; }
+  if (mode === 'criar' && !strongPassword(password)) { msg.textContent = PW_RULE; f.password.focus(); return; }
   if (mode === 'criar' && f.name.value.trim().length < 2) { msg.textContent = 'Digite seu nome.'; f.name.focus(); return; }
   if (mode === 'criar' && f.password2.value !== password) { msg.textContent = 'As senhas não conferem.'; f.password2.focus(); return; }
   const phone = f.phone.value.replace(/\D/g, '').replace(/^55(\d{10,11})$/, '$1');
@@ -176,7 +182,7 @@ function renderAccount() {
     if (!user) wrap.innerHTML = '<button class="acct-btn" type="button" data-login>Entrar</button>';
     else {
       const first = (profile?.full_name || user.email).split(/[ @]/)[0];
-      wrap.innerHTML = `<button class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false">Olá, ${first}</button>
+      wrap.innerHTML = `<button class="acct-btn" type="button" aria-haspopup="true" aria-expanded="false">Olá, ${esc(first)}</button>
         <div class="acct-menu" hidden>
           <button type="button" data-my-orders>Meus pedidos</button>
           <button type="button" data-my-addr>Meus endereços</button>
@@ -223,11 +229,14 @@ export async function initAuth() {
     user = session?.user || null;
     setTimeout(async () => { await loadProfile(); renderAccount(); emit(); }, 0); // fora do callback (recomendação do supabase-js)
     if (ev === 'PASSWORD_RECOVERY') {
-      let pw = prompt(`Digite a nova senha (mínimo ${SENHA_MIN} caracteres):`);
-      while (pw && (pw.length < SENHA_MIN || await senhaVazada(pw))) {
-        pw = prompt(`${pw.length < SENHA_MIN ? `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.` : MSG_VAZADA}\n\nDigite a nova senha:`);
+      // nova senha: regra forte e não pode ter vazado; repete até a pessoa acertar ou desistir
+      let aviso = PW_RULE;
+      for (let pw = prompt(`Digite a nova senha.\n${aviso}`); pw; pw = prompt(`${aviso}\nDigite a nova senha:`)) {
+        if (!strongPassword(pw)) { aviso = PW_RULE; continue; }
+        if (await senhaVazada(pw)) { aviso = MSG_VAZADA; continue; }
+        const { error } = await supabase.auth.updateUser({ password: pw }); alert(error ? friendly(error) : 'Senha alterada!');
+        break;
       }
-      if (pw) { const { error } = await supabase.auth.updateUser({ password: pw }); alert(error ? friendly(error) : 'Senha alterada!'); }
     }
   });
 }
