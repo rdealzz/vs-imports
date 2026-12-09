@@ -480,6 +480,7 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 
 /* PIN do Resumo */
 .r-lock { display: grid; place-items: center; min-height: 60vh; }
+.r-lock[hidden], .pin-in[hidden], .pin-card [hidden] { display: none; }
 .pin-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; width: min(380px, 100%); padding: 28px 22px; }
 .pin-card h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 30px; }
 .pin-card p { margin: 0; }
@@ -487,5 +488,6 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .pin-in { width: 100%; max-width: 240px; text-align: center; font-size: 26px; letter-spacing: .4em; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-radius: 12px; background: #fff; }
 .pin-in::placeholder { font-size: 14px; letter-spacing: normal; }
 .pin-in:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
-.pin-quick { margin-top: 8px; }
+.pin-quick { margin: 8px 0 0; width: 100%; max-width: 240px; grid-template-columns: 1fr; }
+.pin-quick button { justify-content: center; }
 #r-body .v-head h1 { margin-right: auto; }
