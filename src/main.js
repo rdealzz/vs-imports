@@ -1,6 +1,6 @@
 // Home da VS Imports no formato de loja virtual: avisos, cabeçalho com busca,
 // carrossel, categorias, prateleiras com COMPRAR, loja 3D, catálogo e endereço.
-import { PRODUCTS, CATEGORIES, SUBCATS, STORE, byId, brl, img, asset } from './data/products.js';
+import { PRODUCTS, CATEGORIES, SUBCATS, STORE, byId, brl, img } from './data/products.js';
 import { initBag, bag } from './ui/bag.js';
 import { initAuth } from './ui/auth.js';
 import { loadCatalog, LOCAL_CATALOG } from './data/catalog.js';
@@ -110,7 +110,7 @@ freeMinValue().then((v) => $$('[data-free-min]').forEach((b) => (b.textContent =
 function renderCats(list) {
   const pic = (c) => { const p = list.find((x) => x.cat === c.id && x.photos?.length && x.available) || list.find((x) => x.cat === c.id); return p ? (p.thumbs?.[0] || img(p.id, 'card-sm')) : null; };
   $('#cats').innerHTML = CATEGORIES.filter((c) => list.some((x) => x.cat === c.id)).map((c) => `<li><a href="#catalogo" data-filter="${c.id}"><span class="ci"><img src="${pic(c)}" alt="" loading="lazy" width="480" height="600"></span><b>${c.name}</b></a></li>`).join('')
-    + `<li><a href="#loja"><span class="ci ci-3d"><img src="${asset('loja-entrada-m')}" alt="" loading="lazy" width="900" height="1400"></span><b>Loja 3D</b></a></li>`
+    + `<li><a href="#loja"><span class="ci ci-3d" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 6 40 15v18L24 42 8 33V15z"/><path d="M8 15l16 9 16-9M24 24v18"/></svg><small>360°</small></span><b>Loja 3D</b></a></li>`
     + `<li><a href="#catalogo" data-filter="todos"><span class="ci ci-all"><img src="/brand/vs-icon.svg" alt="" width="60" height="60"></span><b>Ver tudo</b></a></li>`;
 }
 
@@ -221,7 +221,11 @@ const loadStore = () => storeReady ??= (async () => {
     return store;
   } catch (err) {
     console.warn('Loja 3D indisponível:', err);
-    $('#viewer').innerHTML = `<img src="${asset('loja-entrada')}" alt="Interior da loja VS Imports" style="width:100%;height:100%;object-fit:cover">`;
+    // sem 3D neste aparelho: mosaico com fotos reais das peças e atalho para o catálogo
+    const real = catalog.filter((p) => p.photos?.length && p.thumbs?.[0]).slice(0, 12);
+    const pics = real.length >= 8 ? real.map((p) => p.thumbs[0]) : ['camisetas', 'bermudas', 'jaquetas', 'bermudas', 'jaquetas', 'camisetas'].map((n) => `/img/banners/banner-${n}.webp`);
+    $('#viewer').innerHTML = `<div class="viewer-fallback"><div class="vf-wall" style="--cols:${pics.length >= 8 ? 4 : 3}" aria-hidden="true">${pics.map((u) => `<img src="${esc(u)}" alt="" loading="lazy" width="400" height="500">`).join('')}</div>
+      <div class="vf-copy"><p>A loja 3D não abriu neste aparelho.</p><a class="btn-gold" href="#catalogo">Ver as peças</a></div></div>`;
     $('#stage-cover').hidden = true;
     return null;
   }

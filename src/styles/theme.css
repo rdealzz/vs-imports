@@ -96,7 +96,8 @@ html[data-theme="light"] .acct-menu [data-logout] { border-top-color: var(--line
 /* ---------- vitrine ---------- */
 html[data-theme="light"] .cats { background: linear-gradient(180deg, #FFFFFF, #F7F4EE); }
 html[data-theme="light"] .ci { box-shadow: 0 0 0 2px rgba(180, 140, 76, .6), 0 0 0 6px rgba(180, 140, 76, .1), 0 16px 30px -18px rgba(21, 19, 15, .5); }
-html[data-theme="light"] .ci-all { background: #15130F; }
+html[data-theme="light"] .ci-all, html[data-theme="light"] .ci-3d { background-color: #15130F; }
+html[data-theme="light"] .ci-3d { color: #E8CFA3; }
 html[data-theme="light"] .welcome { background: radial-gradient(50% 120% at 50% 50%, rgba(214, 180, 126, .16), transparent 70%); }
 html[data-theme="light"] .shelf-arrow { background: rgba(255, 255, 255, .95); border-color: rgba(138, 103, 47, .3); box-shadow: 0 10px 24px -14px rgba(21, 19, 15, .4); }
 html[data-theme="light"] .shelf-arrow:hover { background: #FFFFFF; border-color: #8A672F; }

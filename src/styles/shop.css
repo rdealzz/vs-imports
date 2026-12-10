@@ -116,7 +116,17 @@ body.shop { background: #000000; }
 .cats-row a { display: grid; justify-items: center; gap: 12px; text-decoration: none; color: var(--ink); width: 104px; }
 .ci { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: #ECE6DB; box-shadow: 0 0 0 2px rgba(214, 180, 126, .55), 0 0 0 6px rgba(214, 180, 126, .08), 0 16px 30px -14px rgba(0, 0, 0, .9); transition: transform .35s var(--ease-out), box-shadow .35s; }
 .ci img { width: 100%; height: 100%; object-fit: cover; }
-.ci-3d img { object-position: 50% 60%; }
+.ci-3d { display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--gold-light); background: radial-gradient(circle at 30% 25%, rgba(232, 207, 163, .22), transparent 65%), #111; }
+.ci-3d svg { width: 40%; height: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; transition: transform .6s var(--ease-out); }
+.ci-3d small { font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.cats-row a:hover .ci-3d svg { transform: rotate(-12deg) scale(1.06); }
+/* loja 3D indisponível: fotos reais em vez de imagem renderizada */
+.viewer-fallback { position: absolute; inset: 0; overflow: hidden; isolation: isolate; pointer-events: auto; }
+.vf-wall { position: absolute; inset: -14% -6%; z-index: -2; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; align-content: center; transform: rotate(-6deg) scale(1.06); }
+.vf-wall img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; }
+.viewer-fallback::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55), rgba(0, 0, 0, .85)); }
+.vf-copy { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; color: #F5F5F5; }
+.vf-copy p { margin: 0; font-size: 15px; font-weight: 500; }
 .ci-all { display: grid; place-items: center; background: #1B1B1B; }
 .ci-all img { width: 56%; height: auto; object-fit: contain; }
 .cats-row a:hover .ci, .cats-row a:focus-visible .ci { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--gold-light), 0 0 0 7px rgba(214, 180, 126, .15), 0 22px 36px -14px rgba(0, 0, 0, .9); }
