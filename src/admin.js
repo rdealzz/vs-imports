@@ -998,7 +998,10 @@ pf.addEventListener('submit', async (e) => {
 
 /* ============================================================ despesas */
 const CAT = { aluguel: 'Aluguel', energia: 'Energia', agua: 'Água', internet: 'Internet', salarios: 'Salários', impostos: 'Impostos', marketing: 'Marketing', manutencao: 'Manutenção', taxas: 'Taxas', outros: 'Outros' };
+// o banco só mostra as despesas com o PIN destravado; se venceu, pede o PIN de novo em vez de mostrar a lista vazia
+async function expPin() { if (!(await rpc('resumo_pin_ok'))) throw new Error('pin_necessario'); }
 async function loadExpenses() {
+  await expPin();
   const f = $('#exp-form'); if (!f.spent_on.value) f.spent_on.value = iso(new Date());
   const r = await periodRange('mes');
   const { data, error } = await supabase.from('expenses').select('*').gte('spent_on', r.from).lte('spent_on', r.to).order('spent_on', { ascending: false });
@@ -1009,13 +1012,15 @@ async function loadExpenses() {
 }
 $('#exp-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target;
+  try { await expPin(); } catch (err) { finErr(err, 'despesas'); return; }
   const { error } = await supabase.from('expenses').insert({ spent_on: f.spent_on.value, category: f.category.value, description: f.description.value.trim() || null, amount: +f.amount.value, created_by: auth.user.id });
   if (error) { toast(friendly(error), true); return; }
-  f.description.value = ''; f.amount.value = ''; toast('Despesa lançada'); loadExpenses();
+  f.description.value = ''; f.amount.value = ''; toast('Despesa lançada'); loadExpenses().catch((e) => finErr(e, 'despesas'));
 });
 $('#exp-list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-del]'); if (!b || !confirm('Apagar esta despesa?')) return;
-  const { error } = await supabase.from('expenses').delete().eq('id', b.dataset.del); toast(error ? friendly(error) : 'Despesa apagada', !!error); loadExpenses();
+  try { await expPin(); } catch (err) { finErr(err, 'despesas'); return; }
+  const { error } = await supabase.from('expenses').delete().eq('id', b.dataset.del); toast(error ? friendly(error) : 'Despesa apagada', !!error); loadExpenses().catch((e) => finErr(e, 'despesas'));
 });
 
 /* ============================================================ relatório */
