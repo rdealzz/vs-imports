@@ -1,4 +1,4 @@
-// Visual escuro (padrão da marca) ou claro, escolhido pelo cliente e lembrado no aparelho.
+// Visual escuro (padrão da marca) ou claro. Toda visita começa no escuro; a escolha vale durante a visita.
 // O tema já vem aplicado pelo /theme-init.js no <head>; aqui ficam os botões de troca.
 const KEY = 'vs-theme';
 const COLOR = { dark: '#000000', light: '#F7F4EE' };
@@ -23,7 +23,7 @@ export function setTheme(t) {
   // troca sem animar cada transição da página (evita o "piscar" de cores)
   root.classList.add('theme-switching');
   root.dataset.theme = t;
-  try { localStorage.setItem(KEY, t); } catch { /* modo privado: vale só nesta visita */ }
+  try { sessionStorage.setItem(KEY, t); } catch { /* modo privado: vale só nesta visita */ }
   sync();
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   document.dispatchEvent(new CustomEvent('vs-theme', { detail: t }));
@@ -46,8 +46,6 @@ export function initTheme() {
   if (!ready) {
     ready = true;
     document.addEventListener('click', (e) => { if (e.target.closest('[data-theme-toggle]')) setTheme(getTheme() === 'light' ? 'dark' : 'light'); });
-    // outra aba trocou o tema
-    addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { document.documentElement.dataset.theme = e.newValue === 'light' ? 'light' : 'dark'; sync(); } });
   }
   sync();
 }
