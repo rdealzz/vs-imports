@@ -42,3 +42,29 @@ A chave fica só no Supabase: não cole no código, no `.env` nem em mensagem.
 Supabase → **Authentication → URL Configuration**: em **Site URL** e **Redirect URLs** coloque o
 endereço do site (ex.: `https://vsimpoorts.com.br` e, no desenvolvimento, `http://localhost:5173`).
 É para lá que o botão do e-mail leva o cliente.
+
+## 4. E-mails de pedido (pagamento, envio, retirada, entrega)
+Saem pela função `email-pedido` (Resend), disparada pelo banco quando um **pedido do site** muda de situação
+(migração `20261210000100_emails_pedido.sql`). Vendas do balcão não recebem e-mail.
+
+| Quando | E-mail para o cliente |
+|---|---|
+| Pagamento confirmado (Asaas, por aviso ou conferência no checkout) | Pagamento confirmado, com peças, total e endereço |
+| Pedido com entrega ganha código de rastreio | Pedido enviado, com o código e o botão de rastreio |
+| Pedido para retirar vira **Separado** no painel | Pronto para retirar, com horário e WhatsApp |
+| Pedido vira **Entregue** | Pedido entregue / obrigado, com a regra de trocas |
+
+Cada e-mail sai uma vez por pedido (tabela `order_emails`, que guarda quando saiu e o erro, se houver).
+Se o envio falhar, o pedido segue normal.
+
+**Secrets** (Supabase → Edge Functions → Secrets):
+- `RESEND_API_KEY`: chave do Resend com **Sending access** (obrigatória; sem ela nada sai).
+- `LOJA_EMAIL_AVISO` (opcional): e-mail(s) da loja, separados por vírgula, que recebem "Nova venda no site".
+- `EMAIL_RESPONDER_PARA` (opcional): para onde vai a resposta se o cliente responder o e-mail.
+
+**Testar**: logado como dono, no console do navegador do painel:
+```js
+await (await import('./src/lib/supabase.js')).supabase.functions.invoke('email-pedido', { body: { teste: true } })
+```
+Chegam no seu e-mail os 4 modelos e o aviso da loja, com "[Teste]" no assunto.
+Para reenviar um e-mail de um pedido: `{ order_id, tipo: 'pago' | 'enviado' | 'retirada' | 'entregue', reenviar: true }`.
