@@ -1,0 +1,168 @@
+/* =====================================================================
+   TEMA: escuro (padrão da marca) e claro (opcional, botão sol/lua).
+   O escuro já é o visual base dos outros arquivos; aqui ficam o botão
+   e, sob html[data-theme="light"], a troca para o claro.
+   No claro, banners, loja 3D, cards de foto e rodapé seguem escuros
+   ("ilhas" de vitrine), com os tokens do escuro devolvidos a eles.
+   ===================================================================== */
+
+/* ---------- botão sol/lua ---------- */
+.theme-btn { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; transition: background .2s, color .2s, transform .4s var(--ease-out); }
+.theme-btn:hover { background: rgba(245, 245, 245, .08); color: var(--gold-light); }
+.theme-btn:active { transform: rotate(-20deg) scale(.94); }
+.theme-btn svg, .drawer-theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* no escuro mostra o sol (ir para o claro); no claro, a lua */
+[data-theme-toggle] .ti-moon { display: none; }
+[data-theme="light"] [data-theme-toggle] .ti-sun { display: none; }
+[data-theme="light"] [data-theme-toggle] .ti-moon { display: block; }
+.site-head:not(.shop-head) .theme-btn { margin-left: auto; }
+.site-head:not(.shop-head) .theme-btn ~ .acct, .site-head:not(.shop-head) .theme-btn ~ .bag-btn { margin-left: 0 !important; }
+.co-right { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+
+/* =====================================================================
+   CLARO
+   ===================================================================== */
+html[data-theme="light"],
+html[data-theme="light"] :is(.shop-main, .shop-head, .drawer, .toast, .bag, .auth, .co-page, .pdp, .info, .pol) {
+  --bg: #F7F4EE; --bg-2: #EFEAE1; --surface: #FFFFFF; --graphite: #FFFFFF; --cream: #EFEAE1;
+  --ink: #15130F; --ink-2: rgba(21, 19, 15, .68); --ink-3: rgba(21, 19, 15, .46); --line: rgba(21, 19, 15, .11);
+  --cream-ink: #15130F; --cream-ink-2: rgba(21, 19, 15, .68);
+  --gold: #B48C4C; --gold-light: #8A672F; --gold-deep: #7C5C28; --gold-text: #7C5C28; --brass: #7C5C28; --brass-soft: #8A672F; --amber: #E8CFA3;
+  --line-d: rgba(21, 19, 15, .11); --ink-d: rgba(21, 19, 15, .62);
+  --shadow-soft: 0 1px 1px rgba(21, 19, 15, .04), 0 10px 30px -14px rgba(21, 19, 15, .18);
+  color-scheme: light;
+}
+html[data-theme="light"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="light"] ::selection { background: #E8CFA3; color: #15130F; }
+html[data-theme="light"] :focus-visible { outline-color: #8A672F; }
+
+/* ilhas que continuam escuras */
+html[data-theme="light"] :is(.slider, .foot, .d2, .stage, .cbanner, .mm-card, .auth-art, .ring-expand, .sign, .reel-empty, .pdp-media, .co-card, .lb-ship) {
+  --bg: #000000; --bg-2: #0B0B0B; --surface: #1B1B1B; --graphite: #1B1B1B;
+  --ink: #F5F5F5; --ink-2: rgba(245, 245, 245, .72); --ink-3: rgba(245, 245, 245, .46); --line: rgba(214, 180, 126, .14);
+  --gold: #D6B47E; --gold-light: #E8CFA3; --gold-deep: #B8955C; --gold-text: #D6B47E; --brass: #D6B47E; --brass-soft: #D6B47E;
+  --line-d: rgba(214, 180, 126, .14);
+  color-scheme: dark;
+}
+html[data-theme="light"] :is(.slider, .d2, .cbanner, .foot) { color: #F5F5F5; }
+
+/* títulos manuscritos: dourado mais fundo para ler no claro */
+html[data-theme="light"] :is(.display, .welcome h2, .story-copy h2, .shelf-t, .info-head h1, .pol-head h1, .pol-body h2, .bb-t, .bb-copy h2, .bb-mvv h3, .bb-slogan, .brandline p, .bag-panel h2, .auth-panel h2) { color: #9A7535 !important; }
+
+/* botões genéricos */
+html[data-theme="light"] .pill { border-color: rgba(21, 19, 15, .24); }
+html[data-theme="light"] .pill:hover { border-color: #8A672F; }
+html[data-theme="light"] .pill.solid { background: #15130F; color: #F7F4EE; border-color: #15130F; }
+html[data-theme="light"] .pill.solid:hover { background: var(--gold-grad); color: #15130F; border-color: #B8955C; }
+html[data-theme="light"] :is(.chip, .round) { background: #FFFFFF; color: var(--ink); border-color: var(--line); }
+html[data-theme="light"] .chip[aria-pressed="true"] { background: #15130F; color: #F7F4EE; border-color: #15130F; }
+html[data-theme="light"] .stage :is(.chip, .round) { background: rgba(18, 18, 20, .66); color: #F5F5F5; border-color: rgba(245, 245, 245, .16); }
+html[data-theme="light"] .stage .chip[aria-pressed="true"] { background: var(--gold-grad); color: #111; border-color: #D6B47E; }
+html[data-theme="light"] .theme-btn:hover { background: rgba(21, 19, 15, .06); color: #8A672F; }
+
+/* ---------- cabeçalho da loja ---------- */
+html[data-theme="light"] body.shop { background: var(--bg); }
+html[data-theme="light"] .shop-main { background: radial-gradient(90% 40% at 50% 0%, #FFFFFF 0%, #F7F4EE 60%) #F7F4EE; }
+html[data-theme="light"] .shop-head { background: rgba(250, 248, 244, .94); border-bottom-color: rgba(138, 103, 47, .18); box-shadow: 0 10px 30px -24px rgba(21, 19, 15, .4); }
+html[data-theme="light"] .sh-logo img, html[data-theme="light"] .drawer-top img { filter: drop-shadow(0 2px 6px rgba(21, 19, 15, .18)); }
+html[data-theme="light"] :is(.sh-icon, .shop-head .bag-btn.sh-bag):hover { background: rgba(21, 19, 15, .06); }
+html[data-theme="light"] .sh-nav > a, html[data-theme="light"] .sh-drop-btn { color: #15130F; }
+html[data-theme="light"] .sh-nav > a:hover, html[data-theme="light"] .sh-drop-btn:hover, html[data-theme="light"] .sh-drop.open .sh-drop-btn { color: #8A672F; }
+html[data-theme="light"] .shop-head .bag-btn.sh-bag b { background: #15130F; color: #F7F4EE; }
+/* mega menu */
+html[data-theme="light"] .shop-head .sh-drop-panel.mega { background: radial-gradient(60% 120% at 50% 0%, rgba(214, 180, 126, .12), transparent 70%), rgba(247, 244, 238, .98); border-top-color: rgba(138, 103, 47, .14); box-shadow: 0 40px 60px -34px rgba(21, 19, 15, .35); }
+html[data-theme="light"] .mm-in { background: #FFFFFF; border-color: rgba(138, 103, 47, .22); box-shadow: 0 24px 50px -30px rgba(21, 19, 15, .3); }
+html[data-theme="light"] .mm-head { border-bottom-color: var(--line); }
+html[data-theme="light"] .shop-head .mega .mm-group .mm-h { border-bottom-color: rgba(138, 103, 47, .3); }
+html[data-theme="light"] .shop-head .mega .mm-group a.mm-all { color: #8A672F; }
+html[data-theme="light"] .mm-perk { background: #FBF6EC; border-color: rgba(138, 103, 47, .22); }
+html[data-theme="light"] .mm-ico { border-color: rgba(138, 103, 47, .4); }
+/* busca */
+html[data-theme="light"] .sh-search-form { background: #FFFFFF; border-color: rgba(138, 103, 47, .35); }
+html[data-theme="light"] .sh-results a:hover, html[data-theme="light"] .sh-results a:focus-visible { background: rgba(21, 19, 15, .05); }
+/* gaveta do celular */
+html[data-theme="light"] .drawer { background: rgba(21, 19, 15, .4); }
+html[data-theme="light"] .drawer-panel { background: var(--bg); border-right-color: rgba(138, 103, 47, .2); }
+html[data-theme="light"] .drawer-theme { border-color: rgba(138, 103, 47, .35); }
+html[data-theme="light"] .drawer-theme svg { stroke: #8A672F; }
+/* conta */
+html[data-theme="light"] .acct-menu, html[data-theme="light"] .acct-menu::before { background: #FFFFFF; border-color: rgba(138, 103, 47, .35); }
+html[data-theme="light"] .acct-menu { color: var(--ink); box-shadow: 0 24px 60px -24px rgba(21, 19, 15, .35); }
+html[data-theme="light"] .acct-menu :is(a, button) { color: var(--ink); }
+html[data-theme="light"] .acct-menu :is(a, button):hover { background: #FBF6EC; color: #7C5C28; }
+html[data-theme="light"] .acct-menu [data-logout] { border-top-color: var(--line); color: var(--ink-2); }
+
+/* ---------- vitrine ---------- */
+html[data-theme="light"] .cats { background: linear-gradient(180deg, #FFFFFF, #F7F4EE); }
+html[data-theme="light"] .ci { box-shadow: 0 0 0 2px rgba(180, 140, 76, .6), 0 0 0 6px rgba(180, 140, 76, .1), 0 16px 30px -18px rgba(21, 19, 15, .5); }
+html[data-theme="light"] .ci-all, html[data-theme="light"] .ci-3d { background-color: #15130F; }
+html[data-theme="light"] .ci-3d { color: #E8CFA3; }
+html[data-theme="light"] .welcome { background: radial-gradient(50% 120% at 50% 50%, rgba(214, 180, 126, .16), transparent 70%); }
+html[data-theme="light"] .shelf-arrow { background: rgba(255, 255, 255, .95); border-color: rgba(138, 103, 47, .3); box-shadow: 0 10px 24px -14px rgba(21, 19, 15, .4); }
+html[data-theme="light"] .shelf-arrow:hover { background: #FFFFFF; border-color: #8A672F; }
+html[data-theme="light"] .pcard { background: #FFFFFF; border-color: rgba(21, 19, 15, .08); box-shadow: 0 1px 2px rgba(21, 19, 15, .04); }
+html[data-theme="light"] .pcard:hover { border-color: rgba(138, 103, 47, .35); box-shadow: 0 26px 50px -30px rgba(21, 19, 15, .4); }
+html[data-theme="light"] .pcard.sk .pc-ph, html[data-theme="light"] .pcard.sk i { background: linear-gradient(90deg, #EFEAE1 0%, #F7F4EE 50%, #EFEAE1 100%); background-size: 200% 100%; }
+html[data-theme="light"] .sz { border-color: rgba(21, 19, 15, .2); }
+html[data-theme="light"] .sz:hover { border-color: #8A672F; }
+html[data-theme="light"] .sz[aria-pressed="true"] { background: #15130F; color: #F7F4EE; border-color: #15130F; }
+html[data-theme="light"] .pcard.need-size .sz:not([disabled]) { border-color: #8A672F; }
+html[data-theme="light"] .pc-buy.ghost { border-color: rgba(21, 19, 15, .25); }
+html[data-theme="light"] .shop .chip { background: #FFFFFF; border-color: var(--line); }
+html[data-theme="light"] .shop .chip:hover { border-color: #8A672F; }
+html[data-theme="light"] .shop .chip[aria-pressed="true"] { background: var(--gold-grad); color: #12110E; border-color: #B8955C; }
+html[data-theme="light"] .shop .store-list button { background: #FFFFFF; }
+html[data-theme="light"] .shop .map { background: #EFEAE1; }
+html[data-theme="light"] .shop .map figcaption { background: rgba(255, 255, 255, .95); border-color: rgba(138, 103, 47, .2); }
+html[data-theme="light"] .ig-follow:hover { color: #12110E; }
+html[data-theme="light"] .story-pic { border-color: rgba(138, 103, 47, .2); box-shadow: 0 30px 60px -36px rgba(21, 19, 15, .5); }
+html[data-theme="light"] .story-link { border-color: rgba(138, 103, 47, .45); }
+html[data-theme="light"] .story-link:hover { color: #15130F; border-color: #15130F; }
+html[data-theme="light"] .reel-follow a { background: radial-gradient(80% 60% at 50% 40%, rgba(214, 180, 126, .22), transparent 70%), #FFFFFF; }
+html[data-theme="light"] .reel { background: #FFFFFF; border-color: rgba(138, 103, 47, .2); }
+html[data-theme="light"] .cbanners .cbanner, html[data-theme="light"] .d2 { box-shadow: 0 24px 50px -32px rgba(21, 19, 15, .55); }
+html[data-theme="light"] .brandline { background: radial-gradient(60% 140% at 50% 50%, rgba(214, 180, 126, .18), transparent 70%); }
+html[data-theme="light"] .toast { background: #FFFFFF; border-color: rgba(138, 103, 47, .35); box-shadow: 0 20px 40px -18px rgba(21, 19, 15, .35); }
+html[data-theme="light"] .store-head p { color: var(--ink-2); }
+html[data-theme="light"] .slider { background: #000; }
+
+/* ---------- sacola ---------- */
+html[data-theme="light"] .bag { background: rgba(21, 19, 15, .35); }
+html[data-theme="light"] .bag-panel { background: #FFFFFF; border-left-color: rgba(138, 103, 47, .2); }
+
+/* ---------- login e janelas ---------- */
+html[data-theme="light"] .auth { background: rgba(21, 19, 15, .45); }
+html[data-theme="light"] .auth-panel { background: #FFFFFF; color: var(--ink); }
+html[data-theme="light"] .auth-panel.lux {
+  --a-bg: #FFFFFF; --f-bg: #F8F6F2; --f-bg-h: #F3F0EA; --f-bg-f: #FFFFFF;
+  --f-line: rgba(21, 19, 15, .2); --f-line-h: rgba(21, 19, 15, .36); --f-ico: rgba(21, 19, 15, .5);
+  --f-label: rgba(21, 19, 15, .6); --seg-bg: #F1EDE5; --seg-line: rgba(21, 19, 15, .08);
+  box-shadow: 0 0 0 1px rgba(138, 103, 47, .2), 0 50px 120px -30px rgba(21, 19, 15, .45);
+}
+html[data-theme="light"] .lux .auth-form label.lf input:-webkit-autofill { box-shadow: 0 0 0 40px #FBF6EC inset; }
+html[data-theme="light"] .lux .auth-form label.lf input:focus { box-shadow: 0 0 0 4px rgba(180, 140, 76, .18); }
+html[data-theme="light"] .lux .auth-x:hover { border-color: #8A672F; }
+html[data-theme="light"] .auth-tabs { background: #F1EDE5; }
+html[data-theme="light"] .auth-form input:not([type=checkbox]), html[data-theme="light"] :is(.addr-form .lf input, .addr-form .lf select, .ship-calc input) { background: #FFFFFF; color: var(--ink); border-color: rgba(21, 19, 15, .2); }
+html[data-theme="light"] .my-orders li { background: #F8F6F2; }
+
+/* ---------- páginas com cabeçalho simples (produto, políticas) ---------- */
+html[data-theme="light"] .site-head.solid { background: rgba(250, 248, 244, .94); border-bottom-color: rgba(138, 103, 47, .18); color: var(--ink); }
+html[data-theme="light"] .bag-btn { border-color: rgba(21, 19, 15, .28); }
+html[data-theme="light"] .pdp-media { border-color: rgba(138, 103, 47, .2); }
+
+/* ---------- páginas de informação (FAQ, quem somos, rastreio) ---------- */
+html[data-theme="light"] .info-head { background: radial-gradient(70% 60% at 50% 0%, rgba(214, 180, 126, .16), transparent 70%), #F7F4EE; }
+html[data-theme="light"] .info-head img { filter: drop-shadow(0 14px 24px rgba(21, 19, 15, .2)); }
+html[data-theme="light"] .info-banner { border-color: rgba(138, 103, 47, .2); box-shadow: 0 30px 60px -36px rgba(21, 19, 15, .45); }
+html[data-theme="light"] :is(.info-banner figcaption, .track input, .track-more > div, .bb-split, .bb-mvv article) { background: #FFFFFF; }
+html[data-theme="light"] .track input { border-color: rgba(138, 103, 47, .45); }
+
+/* ---------- checkout ---------- */
+html[data-theme="light"] .co-page { background: var(--bg); color: var(--ink); }
+html[data-theme="light"] :is(.co-sum, .pay-panel) { background: #FFFFFF; border-color: rgba(138, 103, 47, .3); }
+html[data-theme="light"] .co-page .pill { border-color: rgba(21, 19, 15, .24); }
+html[data-theme="light"] .co-page .free-bar span { background: rgba(21, 19, 15, .1); }
+html[data-theme="light"] .pay-logos b { color: #7C5C28; border-color: rgba(138, 103, 47, .4); background: #FFFFFF; }
+html[data-theme="light"] .seals li { color: #7C5C28; border-color: rgba(138, 103, 47, .35); }

@@ -3,6 +3,8 @@
 // por marca/tipo, gaveta do celular e busca ao vivo no catálogo.
 import { CATEGORIES, SUBCATS, STORE, brl, img } from '../data/products.js';
 import { productUrl } from './card.js';
+import { freeMin } from '../lib/shipping.js';
+import { ICON_THEME, initTheme } from './theme.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -23,17 +25,31 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
   const base = import.meta.env.BASE_URL;
   const catHref = (cat, sub) => home ? '#catalogo' : `${base}?cat=${cat}${sub ? '&sub=' + sub : ''}#catalogo`;
   const page = (p) => `${base}${p}`;
-  const groups = (list) => CATEGORIES.map((c) => {
-    const subs = (SUBCATS[c.id] || []).filter((s) => !list.length || list.some((p) => p.cat === c.id && inSub(p, s)));
-    if (list.length && !list.some((p) => p.cat === c.id)) return '';
-    return `<div class="mm-group"><a class="mm-h" href="${catHref(c.id)}" data-filter="${c.id}">${c.name}</a>${subs.map((s) => `<a href="${catHref(c.id, s.id)}" data-filter="${c.id}" data-sub="${s.id}">${s.name}</a>`).join('')}</div>`;
-  }).join('');
+  // linhas com marcas/tipos viram colunas; as que não têm (ex.: Bonés) vão juntas em "Mais linhas"
+  const groups = (list) => {
+    const cats = CATEGORIES.filter((c) => !list.length || list.some((p) => p.cat === c.id));
+    const subsOf = (c) => (SUBCATS[c.id] || []).filter((s) => !list.length || list.some((p) => p.cat === c.id && inSub(p, s)));
+    const cols = cats.filter((c) => subsOf(c).length).map((c) => `<div class="mm-group">
+      <a class="mm-h" href="${catHref(c.id)}" data-filter="${c.id}">${c.name}</a>
+      ${subsOf(c).map((s) => `<a href="${catHref(c.id, s.id)}" data-filter="${c.id}" data-sub="${s.id}">${s.name}</a>`).join('')}
+      <a class="mm-all" href="${catHref(c.id)}" data-filter="${c.id}">Ver tudo <span aria-hidden="true">→</span></a></div>`);
+    const singles = cats.filter((c) => !subsOf(c).length);
+    if (singles.length) cols.push(`<div class="mm-group mm-more"><p class="mm-h">Mais linhas</p>${singles.map((c) => `<a href="${catHref(c.id)}" data-filter="${c.id}">${c.name}</a>`).join('')}</div>`);
+    return cols.join('');
+  };
+  const megaFeat = `<aside class="mm-feat">
+      <a class="mm-card" href="${home ? '#lancamentos' : page('#lancamentos')}">
+        <img src="${base}img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920">
+        <span class="mm-card-in"><small>Acabou de chegar</small><b>Lançamentos</b><i>Ver novidades <span aria-hidden="true">→</span></i></span>
+      </a>
+      <p class="mm-perk"><span class="mm-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span><b>Frete grátis</b> a partir de <b data-free-ship>R$ 399,00</b></span></p>
+    </aside>`;
 
   document.body.insertAdjacentHTML('afterbegin', `
 <div class="adbar" role="region" aria-label="Avisos da loja">
   <button class="adbar-arrow" type="button" data-ad="-1" aria-label="Aviso anterior">‹</button>
   <ul class="adbar-list" id="adbar">
-    <li class="on">Frete grátis acima de <b>R$ 349,90</b></li>
+    <li class="on">Frete grátis a partir de <b data-free-ship>R$ 399,00</b></li>
     <li><b>5% OFF</b> na primeira compra pelo site</li>
     <li>Cartão em até <b>3x sem juros</b> · Pix</li>
     <li>Retire no <b>mesmo dia</b> no Capão Raso</li>
@@ -48,6 +64,7 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     </div>
     <a class="sh-logo" href="${base}" aria-label="VS Imports, início"><img src="${base}brand/vs-logo.svg" alt="VS Imports" width="64" height="64"></a>
     <div class="sh-right">
+      <button class="sh-icon theme-btn" type="button" data-theme-toggle>${ICON_THEME}</button>
       <button class="bag-btn sh-bag" type="button" data-bag-open aria-label="Abrir sacola">${ICON.bag}<b data-bag-count>0</b></button>
     </div>
   </div>
@@ -55,7 +72,7 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     <a href="${base}">Início</a>
     <div class="sh-drop">
       <a href="${catHref('todos')}" class="sh-drop-btn" aria-haspopup="true" aria-expanded="false">Produtos ${ICON.down}</a>
-      <div class="sh-drop-panel mega" id="mega">${groups([])}</div>
+      <div class="sh-drop-panel mega"><div class="mm-in"><div class="mm-head"><p class="mm-eyebrow">Produtos</p><a class="mm-viewall" href="${catHref('todos')}" data-filter="todos">Ver todos os produtos <span aria-hidden="true">→</span></a></div><div class="mm-cols" id="mega">${groups([])}</div>${megaFeat}</div></div>
     </div>
     <a href="${home ? '#loja' : page('#loja')}">Loja 3D</a>
     <a href="${page('rastreio.html')}">Rastreie o seu pedido</a>
@@ -81,9 +98,13 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     <a href="${page('perguntas-frequentes.html')}">Perguntas frequentes</a>
     <a href="${page('quem-somos.html')}">Quem somos nós?</a>
     <a href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent('Olá, VS Imports! Quero tirar uma dúvida.')}" target="_blank" rel="noopener">WhatsApp</a>
+    <button class="drawer-theme" type="button" data-theme-toggle>${ICON_THEME}<span data-theme-label>Visual claro</span></button>
   </nav>
 </div>`);
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  initTheme();
+  // valor do frete grátis vem do painel (Ajustes)
+  freeMin().then((v) => $$('[data-free-ship]').forEach((b) => (b.textContent = brl(v))));
   const lock = (on) => { document.documentElement.style.overflow = on ? 'hidden' : ''; };
 
   // gaveta: categorias com subcategorias que abrem e fecham

@@ -6,7 +6,7 @@ A integração é gratuita e não tem mensalidade; as etiquetas são pagas com o
 ## O que a integração vai fazer no nosso site
 
 1. **Checkout:** o cliente digita o CEP e vê os fretes reais (PAC, SEDEX, Mini Envios, Jadlog, Loggi, J&T) com preço e prazo,
-   no lugar da nossa tabela por região. Acima de R$ 349,90 o site continua dando frete grátis (a loja paga a etiqueta).
+   no lugar da nossa tabela por região. Acima de R$ 399,00 o site continua dando frete grátis (a loja paga a etiqueta).
 2. **Painel > Pedidos:** botão **Gerar etiqueta** num pedido pago: cria o frete na SuperFrete, paga com o saldo da carteira
    e abre o PDF da etiqueta para imprimir.
 3. **Rastreio automático:** a SuperFrete avisa o site (webhook) quando a etiqueta é gerada, postada e entregue; o pedido muda
@@ -59,7 +59,7 @@ A integração é gratuita e não tem mensalidade; as etiquetas são pagas com o
 - **CPF do cliente:** a etiqueta exige `document` (CPF/CNPJ) do destinatário. Precisamos pedir o CPF no checkout de entrega.
 - **Banco:** adicionar em `products` peso (kg) e medidas (cm); em `orders`: `shipping_service`, `shipping_quote`,
   `superfrete_id`, `tracking_code`, `label_url`.
-- **Frete grátis acima de R$ 349,90:** o site mostra R$ 0,00 para o cliente, mas a etiqueta é comprada normalmente
+- **Frete grátis acima de R$ 399,00:** o site mostra R$ 0,00 para o cliente, mas a etiqueta é comprada normalmente
   (a loja paga). O painel mostra quanto foi gasto com frete no mês.
 
 ### Rede deste ambiente de desenvolvimento

@@ -1106,7 +1106,7 @@ $('#reels-list').addEventListener('click', async (e) => {
 });
 async function loadShipping() {
   const [{ data: cfg }, { data: zones }] = await Promise.all([supabase.from('store_settings').select('free_shipping_min').maybeSingle(), supabase.from('shipping_zones').select('*').order('sort')]);
-  const f = $('#ship-form'); f.free.value = cfg?.free_shipping_min ?? 349.9;
+  const f = $('#ship-form'); f.free.value = cfg?.free_shipping_min ?? 399;
   $('#ship-zones').innerHTML = (zones || []).map((z) => `<tr><td><b>${esc(z.name)}</b><small>CEP ${String(z.cep_from).padStart(8, '0').slice(0, 5)} a ${String(z.cep_to).padStart(8, '0').slice(0, 5)}</small></td>
     <td><input type="number" inputmode="decimal" min="0" step="0.5" value="${+z.price}" data-zp="${z.id}" aria-label="Preço ${esc(z.name)}"></td>
     <td><input maxlength="40" value="${esc(z.days)}" data-zd="${z.id}" aria-label="Prazo ${esc(z.name)}"></td></tr>`).join('');

@@ -3,7 +3,7 @@ import { brl, img } from '../data/products.js';
 import { discountPct, variantStock } from '../data/catalog.js';
 import { productUrl } from './card.js';
 
-export const FREE_SHIPPING = 349.9;
+export const FREE_SHIPPING = 399;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function shopCardHTML(p) {
