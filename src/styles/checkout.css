@@ -260,3 +260,17 @@
 }
 @media (max-width: 380px) { .pay-tabs button em { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pix-wait .dot, .spin, .ok-badge, .pay-btn.busy svg { animation: none; } }
+
+/* cupom de desconto no resumo */
+.co-cupom { margin: 0 0 14px; }
+.cp-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
+.cp-form .lf { margin: 0; }
+.cp-form input { text-transform: uppercase; }
+.cp-form .pill { min-height: 52px; }
+.cp-msg { min-height: 1.2em; margin: 6px 0 0; font-size: 13px; color: #F0C27B; }
+.cp-msg:empty { min-height: 0; margin: 0; }
+.cp-on { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px dashed rgba(214, 180, 126, .55); color: var(--gold-light); font-size: 14px; }
+.cp-hint { margin: 0; font-size: 13.5px; color: var(--ink-d); }
+.cp-hint .link, .cp-on .link { font-size: inherit; }
+.gold-t { color: var(--gold-light); font-weight: 700; }
+html[data-theme="light"] .cp-msg { color: #8a5a12; }

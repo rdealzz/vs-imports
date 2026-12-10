@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     const p = await get(`/payments/${id}`);
     if (!p) return ok('desconhecido');
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const { data: o } = await admin.from('orders').select('id, status, total, notes, asaas_payment_id, asaas_installment_id').eq('id', String(p.externalReference || '')).maybeSingle();
+    const { data: o } = await admin.from('orders').select('id, status, total, pix_discount, pix_paid, notes, asaas_payment_id, asaas_installment_id').eq('id', String(p.externalReference || '')).maybeSingle();
     if (!o) return ok('sem pedido');
 
     // parcelado: as outras parcelas são do mesmo pagamento, não mexem no pedido
@@ -77,12 +77,15 @@ Deno.serve(async (req) => {
         parcelas = list.data.length;
       }
     }
-    const valorOk = valor + 0.01 >= Number(o.total);
+    // no Pix o pedido vale o total menos o desconto do Pix (o banco baixa o total quando vira pago no Pix;
+    // aviso repetido de um pedido já pago no Pix: o total já está com o desconto)
+    const deve = Math.round((Number(o.total) - (p.billingType === 'PIX' && !o.pix_paid ? Number(o.pix_discount || 0) : 0)) * 100) / 100;
+    const valorOk = valor + 0.01 >= deve;
     const upd: Record<string, unknown> = { asaas_payment_id: p.id, asaas_installment_id: p.installment || null, asaas_status: p.status };
     // pago e não cancelado: grava o líquido e a taxa real (total do pedido − líquido), descontada do lucro
     if (pago && o.status !== 'cancelado') {
       liquido = Math.round(liquido * 100) / 100;
-      Object.assign(upd, { asaas_net: liquido, card_fee: Math.round((Number(o.total) - liquido) * 100) / 100, installments: p.billingType === 'CREDIT_CARD' ? parcelas : null });
+      Object.assign(upd, { asaas_net: liquido, card_fee: Math.round((deve - liquido) * 100) / 100, installments: p.billingType === 'CREDIT_CARD' ? parcelas : null });
     }
     if (pago) {
       if (o.status === 'pendente' && valorOk) {

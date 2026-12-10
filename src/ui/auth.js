@@ -48,7 +48,7 @@ const MODAL = `
         <img src="${B}brand/vs-logo.svg" alt="" width="96" height="96">
         <p class="auth-quote">A loja que veste<br><em>os artistas.</em></p>
         <ul class="auth-perks">
-          <li><b>5% off</b> na primeira compra</li>
+          <li><b>5% off</b> na 1ª compra com o cupom PRIMEIRACOMPRA</li>
           <li><b>Pedidos</b> acompanhados em tempo real</li>
           <li><b>Lançamentos</b> antes de todo mundo</li>
           <li><b>Retirada</b> no mesmo dia na loja</li>
@@ -59,7 +59,7 @@ const MODAL = `
       <button class="auth-x" type="button" data-auth-close aria-label="Fechar">×</button>
       <p class="eyebrow">Minha conta</p>
       <h2 id="auth-t">Entrar</h2>
-      <p class="auth-sub" id="auth-sub">Ganhe <b>5% de desconto</b> na sua primeira compra.</p>
+      <p class="auth-sub" id="auth-sub">Na primeira compra, use o cupom <b>PRIMEIRACOMPRA</b> e ganhe 5% de desconto.</p>
       <div class="auth-tabs" role="tablist">
         <button role="tab" data-tab="entrar" aria-selected="true">Entrar</button>
         <button role="tab" data-tab="criar" aria-selected="false">Criar conta</button>
@@ -102,12 +102,12 @@ function setMode(m) {
   el.querySelectorAll('[data-only]').forEach((n) => { n.hidden = !n.dataset.only.split(' ').includes(m); });
   el.querySelector('.auth-tabs').hidden = m === 'recuperar';
   el.querySelector('#auth-t').textContent = { entrar: 'Entrar', criar: 'Criar conta', recuperar: 'Recuperar senha' }[m];
-  el.querySelector('#auth-go').textContent = { entrar: 'Entrar', criar: 'Criar conta e ganhar 5%', recuperar: 'Enviar link' }[m];
+  el.querySelector('#auth-go').textContent = { entrar: 'Entrar', criar: 'Criar conta', recuperar: 'Enviar link' }[m];
   el.querySelector('[name=password]').autocomplete = m === 'criar' ? 'new-password' : 'current-password';
   el.querySelector('#auth-msg').textContent = '';
   el.querySelector('#auth-sub').innerHTML = {
     entrar: 'Bem-vindo de volta. Entre para acompanhar seus pedidos.',
-    criar: 'Crie sua conta e ganhe <b>5% de desconto</b> na primeira compra.',
+    criar: 'Crie sua conta e use o cupom <b>PRIMEIRACOMPRA</b>: 5% de desconto na primeira compra.',
     recuperar: 'Digite seu e-mail e enviamos um link para criar uma nova senha.',
   }[m];
 }

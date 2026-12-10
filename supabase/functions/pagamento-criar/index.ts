@@ -4,6 +4,8 @@
 //  { order_id, metodo: 'cartao', cpf, parcelas, cartao: { nome, numero, mes, ano, cvv }, cep?, numero_end? }
 //                                        -> cobra o cartão na hora; aprovado => pedido "pago"
 //  { order_id, consultar: true }         -> confere a cobrança direto no Asaas (não depende do webhook); paga => pedido "pago"
+// Desconto do Pix: o pedido guarda o total "cheio" (cartão) e o desconto possível (pix_discount). O Pix cobra
+// total − pix_discount; quando vira pago no Pix, o banco (gatilho orders_pix_desconto) baixa o total do pedido.
 // O valor vem do pedido no banco (já conferido pelo place_order), nunca do navegador.
 // Os dados do cartão só passam por aqui a caminho do Asaas: nunca são gravados nem escritos no log.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -75,6 +77,10 @@ const cpfValido = (c: string) => {
 // vencimento no fuso de Brasília: amanhã (Pix e cartão compensam na hora)
 const amanha = () => new Date(Date.now() - 3 * 3600e3 + 24 * 3600e3).toISOString().slice(0, 10);
 const so = (v: unknown, n: number) => String(v ?? '').replace(/\D/g, '').slice(0, n);
+const r2 = (v: number) => Math.round(v * 100) / 100;
+// valor que a cobrança tem de ter: no Pix, com o desconto do Pix
+const devido = (o: { total: number; pix_discount?: number }, billingType?: string) =>
+  r2(Number(o.total) - (billingType === 'PIX' ? Number(o.pix_discount || 0) : 0));
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -89,7 +95,7 @@ Deno.serve(async (req) => {
     const user = who?.user; if (!user) return json({ error: 'entre_na_conta' }, 401);
 
     const { data: o } = await admin.from('orders')
-      .select('id, number, total, status, created_at, customer_name, customer_phone, customer_document, shipping_address, asaas_payment_id, order_items(name, qty)')
+      .select('id, number, total, pix_discount, status, created_at, customer_name, customer_phone, customer_document, shipping_address, asaas_payment_id, order_items(name, qty)')
       .eq('id', String(body.order_id || '')).eq('user_id', user.id).maybeSingle();
     if (!o) return json({ error: 'pedido_nao_encontrado' }, 404);
 
@@ -101,9 +107,10 @@ Deno.serve(async (req) => {
       if (!c.ok) return json({ ok: true, pago: false });
       const p = c.data;
       const t = await totais(p);
-      const pago = PAGO.includes(p.status) && t.valor + 0.01 >= Number(o.total);
+      const deve = devido(o, p.billingType);
+      const pago = PAGO.includes(p.status) && t.valor + 0.01 >= deve;
       const upd: Record<string, unknown> = { asaas_status: p.status };
-      if (pago) Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString(), ...liquidoUpd(Number(o.total), p, t), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
+      if (pago) Object.assign(upd, { status: 'pago', paid_at: new Date().toISOString(), ...liquidoUpd(deve, p, t), ...(TYPE[p.billingType] ? { payment: TYPE[p.billingType] } : {}) });
       await admin.from('orders').update(upd).eq('id', o.id).eq('status', 'pendente');
       return json({ ok: true, pago, status: p.status });
     }
@@ -117,8 +124,9 @@ Deno.serve(async (req) => {
     const antiga = o.asaas_payment_id ? await asaas(`/payments/${encodeURIComponent(o.asaas_payment_id)}`) : null;
     if (antiga?.ok && PAGO.includes(antiga.data.status)) return json({ ok: true, status: antiga.data.status, pago: true });
 
-    // Pix já gerado e ainda aberto: devolve o mesmo QR Code (evita cobrança em dobro)
-    if (!cartao && antiga?.ok && !antiga.data.deleted && antiga.data.status === 'PENDING' && antiga.data.billingType === 'PIX') {
+    // Pix já gerado e ainda aberto (com o valor certo): devolve o mesmo QR Code (evita cobrança em dobro)
+    if (!cartao && antiga?.ok && !antiga.data.deleted && antiga.data.status === 'PENDING' && antiga.data.billingType === 'PIX'
+        && Math.abs(Number(antiga.data.value) - devido(o, 'PIX')) < 0.01) {
       const qr = await asaas(`/payments/${antiga.data.id}/pixQrCode`);
       if (qr.ok && qr.data.payload) return json({ ok: true, status: 'PENDING', pix: { img: qr.data.encodedImage, code: qr.data.payload, expira: qr.data.expirationDate } });
     }
@@ -144,7 +152,9 @@ Deno.serve(async (req) => {
     }
     if (customer !== prof?.asaas_customer_id) await admin.from('profiles').update({ asaas_customer_id: customer }).eq('id', user.id);
 
-    const total = Number(o.total);
+    const total = devido(o, billingType);
+    // Pix aberto com outro valor (pedido de antes do desconto do Pix): sai do ar antes do novo
+    if (!cartao && antiga?.ok && !antiga.data.deleted && antiga.data.status === 'PENDING' && antiga.data.billingType === 'PIX') await asaas(`/payments/${antiga.data.id}`, { method: 'DELETE' });
     const cobranca: Record<string, unknown> = {
       customer, billingType, dueDate: amanha(), externalReference: o.id,
       description: `Pedido #${o.number} · VS Imports: ${o.order_items.map((i: { name: string; qty: number }) => `${i.qty}x ${i.name}`).join(', ')}`.slice(0, 500),

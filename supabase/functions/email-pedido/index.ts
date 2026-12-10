@@ -57,17 +57,17 @@ const vale = (tipo: Envio, o: Record<string, unknown>) => {
   return st === 'entregue';
 };
 
-const CAMPOS = 'id, number, user_id, created_by, channel, status, delivery, customer_name, subtotal, discount, shipping, total, coupon_code, payment, installments, shipping_address, shipping_service_name, shipping_days, tracking_code, order_items(name, color, size, qty, unit_price)';
+const CAMPOS = 'id, number, user_id, created_by, channel, status, delivery, customer_name, subtotal, discount, shipping, total, coupon_code, pix_paid, payment, installments, shipping_address, shipping_service_name, shipping_days, tracking_code, order_items(name, color, size, qty, unit_price)';
 const paraPedido = (o: Record<string, any>, nome: string, vendedor: string): Pedido => ({
   channel: o.channel, vendedor: vendedor || null,
   number: o.number, customer_name: o.customer_name || nome, subtotal: +o.subtotal || 0, discount: +o.discount || 0, shipping: +o.shipping || 0, total: +o.total || 0,
-  coupon_code: o.coupon_code, payment: o.payment, installments: o.installments, delivery: o.delivery, shipping_address: o.shipping_address,
+  coupon_code: [o.coupon_code, o.pix_paid ? 'Pix' : null].filter(Boolean).join(' + ') || null, payment: o.payment, installments: o.installments, delivery: o.delivery, shipping_address: o.shipping_address,
   shipping_service_name: o.shipping_service_name, shipping_days: o.shipping_days, tracking_code: o.tracking_code,
   items: (o.order_items || []).map((i: any) => ({ name: i.name, color: i.color, size: i.size, qty: +i.qty || 1, unit_price: +i.unit_price || 0 })),
 });
 
 const EXEMPLO: Pedido = {
-  number: 1234, customer_name: 'Cliente Exemplo', subtotal: 459.8, discount: 22.99, shipping: 24.9, total: 461.71, coupon_code: 'PRIMEIRA5',
+  number: 1234, customer_name: 'Cliente Exemplo', subtotal: 459.8, discount: 22.99, shipping: 24.9, total: 461.71, coupon_code: 'PRIMEIRACOMPRA',
   payment: 'credito', installments: 3, delivery: 'entrega', shipping_service_name: 'PAC', shipping_days: 6, tracking_code: 'AB123456789BR',
   shipping_address: { recipient: 'Cliente Exemplo', street: 'Rua Exemplo', number: '100', complement: 'Ap 12', district: 'Centro', city: 'Curitiba', state: 'PR', cep: '80000000' },
   items: [{ name: 'Camiseta Lacoste Básica', color: 'Preta', size: 'M', qty: 2, unit_price: 149.9 }, { name: 'Boné Aba Curva', color: 'Bege', size: 'Único', qty: 1, unit_price: 160 }],

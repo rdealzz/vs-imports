@@ -23,8 +23,21 @@ initBag();
 let catalog = hasSupabase ? [] : LOCAL_CATALOG, p = null, ci = 0, size = '', viewer = null;
 const real = () => p?.photos?.length > 0; // peça com fotos reais: galeria de fotos, sem o modelo 3D
 
+// link de peça que não existe mais (ou foi desativada): avisa em vez de abrir outra peça
+function notFound() {
+  document.title = 'Peça não encontrada | VS Imports';
+  $('#pdp').innerHTML = `<div class="pdp-404"><p class="eyebrow">Ops</p><h1>Peça não encontrada</h1>
+    <p>Essa peça saiu do catálogo ou o link está errado. Veja as outras peças da loja.</p>
+    <a class="pill solid lg" href="produtos.html">Ver o catálogo</a></div>`;
+  $('#pdp').classList.add('is-404');
+  const rel = catalog.filter((x) => x.available).slice(0, 4);
+  $('#related').innerHTML = rel.map(cardHTML).join('');
+}
+
 function render() {
-  p = catalog.find((x) => x.id === qs.get('id')) || catalog.find((x) => x.available) || catalog[0];
+  const want = qs.get('id');
+  p = want ? catalog.find((x) => x.id === want) : catalog.find((x) => x.available) || catalog[0];
+  if (!p) { notFound(); return false; }
   ci = Math.min(+(qs.get('cor') || 0), p.colors.length - 1);
   // começa numa cor que tenha estoque
   if (!colorAvailable(p, p.colors[ci].n)) { const k = p.colors.findIndex((c) => colorAvailable(p, c.n)); if (k >= 0) ci = k; }
@@ -39,6 +52,7 @@ function render() {
   $('#desc').textContent = p.desc;
   $('#back').href = `produtos.html?cat=${encodeURIComponent(p.cat)}`; $('#back').textContent = `← Ver mais ${cat.name.toLowerCase()}`;
   renderColors(); renderSizes(); renderThumbs(); updateBuy();
+  return true;
 }
 
 function renderColors() {
@@ -108,14 +122,14 @@ function related() {
 
 const start3d = () => import('./three/viewer.js').then(({ ProductViewer }) => { viewer = new ProductViewer($('#pdp-3d'), p, ci); })
   .catch(() => { $('#pdp-3d').innerHTML = `<img src="${img(p.id)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover">`; });
-if (catalog.length) { render(); related(); start3d(); }
-mountCalc($('#ship'), () => bag.subtotal() + (p?.finalPrice || 0));
+if (catalog.length && render()) { related(); start3d(); }
+if ($('#ship')) mountCalc($('#ship'), () => bag.subtotal() + (p?.finalPrice || 0));
 // dados vivos do banco (preço, promoção, fotos, estoque)
 loadCatalog().then((list) => {
   catalog = list;
   const keep = size;
-  if (!list.length) { $('#name').textContent = 'Peça não encontrada'; return; }
-  render(); related();
+  if (!render()) return;
+  related();
   if (keep && p.sizes.includes(keep) && variantStock(p, p.colors[ci].n, keep) !== 0) { size = keep; renderSizes(); updateBuy(); }
   // peça real: abre nas fotos; sem fotos: modelo 3D
   if (real()) { showView('0'); media.classList.add('photos-only'); }

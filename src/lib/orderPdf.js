@@ -85,10 +85,13 @@ export async function orderPdf(o, items) {
   };
   const pcs = items.reduce((t, i) => t + i.qty, 0);
   row(`${pcs} peça${pcs > 1 ? 's' : ''} · subtotal`, brl(+o.subtotal));
-  if (+o.discount) row(`Desconto${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}`, '-' + brl(+o.discount));
+  const tags = [o.coupon_code, o.pix_paid ? 'Pix' : ''].filter(Boolean).join(' + ');
+  if (+o.discount) row(`Desconto${tags ? ' (' + tags + ')' : ''}`, '-' + brl(+o.discount));
   if (o.delivery === 'entrega') row('Frete', +o.shipping ? brl(+o.shipping) : 'grátis');
   doc.setDrawColor(...gold); doc.line(130, y - 3, W - M, y - 3); y += 3;
   row('Total', brl(+o.total), true);
+  // pedido do site ainda sem pagamento: o total é o do cartão; no Pix sai com desconto
+  if (o.status === 'pendente' && +o.pix_discount && !o.pix_paid) row('No Pix', brl(+o.total - +o.pix_discount));
 
   // rodapé
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...gray);

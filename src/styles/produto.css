@@ -55,3 +55,9 @@
 .pdp-media.photos-only .pdp-3d { display: none; }
 .pdp-media.photos-only .pdp-hint, .pdp-media.photos-only [data-hint], .pdp-media.photos-only .hint { display: none; }
 .pdp-media.photos-only .hint3d { display: none; }
+
+/* link de peça que não existe */
+.pdp-main.is-404 { display: block; }
+.pdp-404 { text-align: center; padding: 64px 16px; max-width: 520px; margin: 0 auto; }
+.pdp-404 h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 6vw, 44px); margin: 6px 0 12px; }
+.pdp-404 p { color: var(--ink-d, inherit); margin: 0 0 22px; }

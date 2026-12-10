@@ -1,9 +1,8 @@
 // Sacola: fica no navegador até finalizar. O pedido é criado no banco
-// (place_order), que calcula preço, promoção, estoque e os 5% da 1ª compra.
+// (place_order), que calcula preço, promoção, estoque, o cupom e o desconto do Pix.
 import { brl, img } from '../data/products.js';
 import { loadCatalog, variantStock } from '../data/catalog.js';
 import { supabase, hasSupabase } from '../lib/supabase.js';
-import { auth } from './auth.js';
 import { freeBarHTML } from '../lib/shipping.js';
 import { esc } from '../lib/esc.js';
 
@@ -13,7 +12,7 @@ try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { items = [
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch {} };
 let catalog = [];
 const find = (id) => catalog.find((p) => p.id === id);
-let eligible = false;
+let pixPct = 0;
 let doneHTML = '';
 
 export const bag = {
@@ -35,9 +34,9 @@ export const bag = {
   count() { return items.reduce((s, i) => s + i.qty, 0); },
 };
 
-async function refreshEligibility() {
-  eligible = false;
-  if (hasSupabase && auth.user) { const { data } = await supabase.rpc('first_purchase_eligible'); eligible = !!data; }
+// % de desconto no Pix (configurado no painel): só para mostrar na sacola; quem calcula é o banco
+async function loadPixPct() {
+  if (hasSupabase) { const { data } = await supabase.rpc('pix_discount_pct'); pixPct = +data || 0; }
   render();
 }
 
@@ -61,11 +60,11 @@ function render() {
     </div></li>`;
   }).join('') : doneHTML || '<li class="bag-empty">Sua sacola está vazia.</li>';
   const sub = bag.subtotal();
-  const disc = eligible ? Math.round(sub * 5) / 100 : 0;
-  el.querySelector('#bag-total').textContent = brl(sub - disc);
-  el.querySelector('#bag-sub').innerHTML = !items.length ? '' :
-    eligible ? `<span>Subtotal ${brl(sub)}</span><span class="gold">Primeira compra −5% (${brl(disc)})</span>`
-    : auth.user ? `<span>Subtotal ${brl(sub)}</span>` : `<span>Subtotal ${brl(sub)}</span><button class="link" type="button" data-login>Entre ou crie sua conta e ganhe 5% na 1ª compra</button>`;
+  const pix = Math.round(sub * pixPct) / 100;
+  el.querySelector('#bag-total').textContent = brl(sub);
+  el.querySelector('#bag-sub').innerHTML = !items.length ? '' : `<span>Subtotal ${brl(sub)}</span>`
+    + (pix > 0 ? `<span class="gold">No Pix: ${brl(sub - pix)} (${String(pixPct).replace('.', ',')}% OFF)</span>` : '')
+    + '<span>1ª compra? Use o cupom <b>PRIMEIRACOMPRA</b> no checkout</span>';
   freeBarHTML(items.length ? sub : 0).then((h) => { const f = el.querySelector('#bag-free'); if (f) f.innerHTML = h; });
   const go = el.querySelector('#bag-go');
   go.disabled = !items.length;
@@ -101,7 +100,7 @@ export function initBag({ onOpen, onClose } = {}) {
     if (e.target.closest('#bag-go')) checkout();
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.hidden) close(); });
-  auth.on(() => refreshEligibility());
+  loadPixPct();
   catalogReload();
   return { open, close };
 }

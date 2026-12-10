@@ -50,7 +50,8 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
   <button class="adbar-arrow" type="button" data-ad="-1" aria-label="Aviso anterior">‹</button>
   <ul class="adbar-list" id="adbar">
     <li class="on">Frete grátis a partir de <b data-free-ship>R$ 399,00</b></li>
-    <li><b>5% OFF</b> na primeira compra pelo site</li>
+    <li><b>5% OFF</b> na 1ª compra com o cupom <b>PRIMEIRACOMPRA</b></li>
+    <li><b>5% OFF</b> pagando no Pix</li>
     <li>Cartão em até <b>3x sem juros</b> · Pix</li>
     <li>Retire no <b>mesmo dia</b> no Capão Raso</li>
   </ul>

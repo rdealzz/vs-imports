@@ -373,7 +373,10 @@ function vStock(p, color, size) {
   if (!p.variants.length) return p.stock == null ? 99 : p.stock;
   return p.variants.find((v) => v.color === color && v.size === size)?.stock ?? 0;
 }
-async function loadPdv() { renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); $('#pdv-disc').max = auth.isOwner ? 30 : 10; }
+// cupons ativos (a equipe pode ler): só para mostrar o desconto; quem confere o uso por cliente é o banco
+let pdvCoupons = [];
+async function loadPdvCoupons() { const { data } = await supabase.from('coupons').select('code, percent').eq('active', true); pdvCoupons = data || []; renderCart(); }
+async function loadPdv() { loadPdvCoupons(); renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); $('#pdv-disc').max = auth.isOwner ? 30 : 10; }
 function renderPdvGrid() {
   const q = $('#pdv-q').value.trim().toLowerCase();
   const list = catalog.filter((p) => p.active && (!q || p.name.toLowerCase().includes(q) || p.id.includes(q)));
@@ -490,8 +493,15 @@ function renderCart() {
       <span>${brl(i.price * i.qty)}</span></div>`).join('')}</li>`).join('') : '<li class="muted">Toque numa peça para escolher cor e tamanho.</li>';
   const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
   const pct = Math.max(0, Math.min(+$('#pdv-disc').value || 0, auth.isOwner ? 30 : 10));
-  const disc = Math.round(sub * pct) / 100;
-  $('#pdv-totals').innerHTML = `<div><span>Subtotal</span><b>${brl(sub)}</b></div>${disc ? `<div><span>Desconto ${pct}%</span><b>− ${brl(disc)}</b></div>` : ''}<div class="g"><span>Total</span><b>${brl(sub - disc)}</b></div>`;
+  const code = $('#pdv-cupom').value.trim().toUpperCase();
+  const cp = code ? pdvCoupons.find((c) => c.code === code) : null;
+  const manual = Math.round(sub * pct) / 100, byCoupon = cp ? Math.round(sub * +cp.percent) / 100 : 0;
+  // cupom e desconto do vendedor não somam: vale o maior (igual ao banco)
+  const useCoupon = cp && byCoupon >= manual, disc = useCoupon ? byCoupon : manual;
+  const cpNote = !code ? '' : !cp ? '<p class="neg small">Cupom não encontrado ou inativo.</p>'
+    : !$('#pdv-phone').value.trim() ? '<p class="neg small">Para usar o cupom, preencha o telefone (WhatsApp) do cliente: ele vale 1 vez por cliente.</p>'
+    : !useCoupon ? `<p class="muted small">O desconto de ${pct}% é maior que o do cupom (${+cp.percent}%): vale só o maior.</p>` : '';
+  $('#pdv-totals').innerHTML = `<div><span>Subtotal</span><b>${brl(sub)}</b></div>${disc ? `<div><span>${useCoupon ? `Cupom ${esc(cp.code)} ${+cp.percent}%` : `Desconto ${pct}%`}</span><b>− ${brl(disc)}</b></div>` : ''}<div class="g"><span>Total</span><b>${brl(sub - disc)}</b></div>${cpNote}`;
   $('#pdv-go').disabled = !cart.length;
   saleTotal = sub - disc;
   updateSaleButton();
@@ -547,6 +557,8 @@ $('#cash-quick').addEventListener('click', (e) => { const b = e.target.closest('
 $('#sold-new').addEventListener('click', () => { $('#sold').hidden = true; $('#scan-code')?.focus(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sold').hidden) $('#sold').hidden = true; });
 $('#pdv-disc').addEventListener('input', renderCart);
+$('#pdv-cupom').addEventListener('input', renderCart);
+$('#pdv-phone').addEventListener('input', () => { if ($('#pdv-cupom').value.trim()) renderCart(); });
 $('#cart').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cq]'); if (!b) return;
   const i = cart[+b.dataset.cq], d = +b.dataset.d, p = catalog.find((x) => x.id === i.id);
@@ -565,6 +577,7 @@ $('#pdv-go').addEventListener('click', async () => {
       p_payment: segVal('pdv-pay'), p_channel: segVal('pdv-channel'),
       p_customer_name: $('#pdv-name').value.trim() || null, p_customer_phone: $('#pdv-phone').value.trim() || null,
       p_discount_percent: +$('#pdv-disc').value || 0, p_delivery: $('#pdv-del').value,
+      p_coupon: $('#pdv-cupom').value.trim() || null,
       p_installments: segVal('pdv-pay') === 'credito' ? +segVal('pdv-inst') : null,
       p_fee_payer: segVal('pdv-pay') === 'credito' && cardFee().store ? 'loja' : 'cliente',
     });
@@ -583,7 +596,7 @@ $('#pdv-go').addEventListener('click', async () => {
     $('#sold').hidden = false;
     $('#pdv-received').value = '';
     $$('#pdv-inst button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === '1'))); $('#pdv-absorb').checked = true;
-    cart = []; $('#pdv-name').value = ''; $('#pdv-phone').value = ''; $('#pdv-disc').value = 0;
+    cart = []; $('#pdv-name').value = ''; $('#pdv-phone').value = ''; $('#pdv-disc').value = 0; $('#pdv-cupom').value = '';
     await reloadCatalog(); renderPdvGrid(); renderCart();
   } catch (err) { $('#pdv-msg').textContent = friendly(err); toast(friendly(err), true); await reloadCatalog(); renderPdvGrid(); }
   finally { btn.disabled = !cart.length; }
@@ -635,7 +648,7 @@ async function ordersTotals() {
   $('#o-n-loja').textContent = sum((o) => o.channel !== 'site');
 }
 async function loadOrders() {
-  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, asaas_net, card_fee, installments, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price)').order('created_at', { ascending: false }).limit(150);
+  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, pix_discount, pix_paid, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, asaas_net, card_fee, installments, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price)').order('created_at', { ascending: false }).limit(150);
   if ($('#o-status').value) q = q.eq('status', $('#o-status').value);
   if (oSrc === 'site') q = q.eq('channel', 'site');
   else if (oSrc === 'loja') q = $('#o-channel').value ? q.eq('channel', $('#o-channel').value) : q.neq('channel', 'site');
@@ -650,7 +663,7 @@ async function loadOrders() {
     const name = o.customer_name || who?.full_name || who?.email || 'Cliente no balcão';
     const phone = o.customer_phone || who?.phone || '';
     return `<li class="order"><div class="o-top"><b>#${o.number}</b><span class="chip-s">${CH[o.channel]}</span><span class="st st-${o.status}">${o.status}</span><span class="o-date">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><b class="o-total">${brl(+o.total)}</b></div>
-      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code ? ' (' + o.coupon_code + ')' : ''}` : ''}</span></div>
+      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code || o.pix_paid ? ' (' + esc([o.coupon_code, o.pix_paid ? `Pix ${brl(+o.pix_discount)}` : ''].filter(Boolean).join(' + ')) + ')' : ''}` : ''}${o.status === 'pendente' && +o.pix_discount && !o.pix_paid ? ` · no Pix: ${brl(+o.total - +o.pix_discount)}` : ''}</span></div>
       <ul class="o-items">${o.order_items.map((i) => `<li>${thumb(i.product_id)}<span><b>${i.qty}x</b> ${esc(i.name)}<small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
       ${shipHTML(o)}${o.notes ? `<p class="o-notes">${esc(o.notes)}</p>` : ''}
       ${o.status === 'cancelado' ? '' : `<div class="o-act"><select data-st="${o.id}" ${o.status === 'pendente' && o.channel === 'site' && !auth.isOwner ? 'disabled title="Só o dono muda o status de pedido do site sem pagamento"' : ''}>${['pendente', 'pago', 'separado', 'entregue'].filter((s) => s !== 'pendente' || o.status === 'pendente').map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="pill sm danger" data-cancel="${o.id}" data-n="${o.number}">Cancelar e devolver estoque</button></div>`}</li>`;
@@ -1148,7 +1161,7 @@ $('#sender-form').postal_code.addEventListener('input', async (e) => {
   } catch {}
 });
 async function loadSettings() {
-  loadShipping(); loadReels(); loadSender(); loadSfStatus();
+  loadShipping(); loadReels(); loadSender(); loadSfStatus(); loadPixPct();
   const { data } = await supabase.from('store_settings').select('month_start_day, monthly_goal').maybeSingle();
   $('#set-form').day.value = data?.month_start_day || 1; $('#set-form').goal.value = data?.monthly_goal ?? ''; previewPeriod();
   loadTeam();
@@ -1160,6 +1173,16 @@ $('#set-form').addEventListener('submit', async (e) => {
   const goal = e.target.goal.value === '' ? null : Math.max(0, +e.target.goal.value);
   const { error } = await supabase.from('store_settings').update({ month_start_day: d, monthly_goal: goal, updated_at: new Date().toISOString() }).eq('id', true);
   toast(error ? friendly(error) : 'Ajustes salvos', !!error); previewPeriod();
+});
+async function loadPixPct() {
+  const { data } = await supabase.from('store_settings').select('pix_discount_pct').maybeSingle();
+  $('#pix-form').pct.value = data?.pix_discount_pct ?? 5;
+}
+$('#pix-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const v = +e.target.pct.value;
+  if (!(v >= 0 && v <= 20)) { toast('Escolha entre 0 e 20%.', true); return; }
+  const { error } = await supabase.from('store_settings').update({ pix_discount_pct: v, updated_at: new Date().toISOString() }).eq('id', true);
+  toast(error ? friendly(error) : v ? `Desconto no Pix: ${v}%` : 'Desconto no Pix desligado', !!error); loadPixPct();
 });
 $('#team-q').addEventListener('input', () => { clearTimeout(loadTeam.t); loadTeam.t = setTimeout(loadTeam, 250); });
 async function loadTeam() {

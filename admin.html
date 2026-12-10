@@ -227,6 +227,9 @@
           </div>
           <div class="row2">
             <label class="fld">Desconto %<input id="pdv-disc" type="number" inputmode="decimal" min="0" max="30" step="1" value="0"></label>
+            <label class="fld">Cupom<input id="pdv-cupom" placeholder="Ex.: PRIMEIRACOMPRA" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+          </div>
+          <div class="row2">
             <label class="fld">Entrega<select id="pdv-del"><option value="retirada">Retirou / na hora</option><option value="entrega">Enviar</option></select></label>
           </div>
           <div class="cash" id="pdv-cash" hidden>
@@ -335,6 +338,12 @@
           <label class="fld">Começa no dia<input name="day" type="number" min="1" max="28" required></label>
           <label class="fld">Meta de faturamento do mês (R$)<input name="goal" type="number" inputmode="decimal" min="0" step="100" placeholder="Ex.: 30000"></label>
           <p class="period-label" id="set-preview"></p>
+          <button class="pill solid" type="submit">Salvar</button>
+        </form>
+        <form class="panel" id="pix-form">
+          <h2>Desconto no Pix (site)</h2>
+          <p class="muted">Desconto para quem paga no Pix pelo site, sobre as peças (já com o cupom). O frete não entra. 0 desliga.</p>
+          <label class="fld">Desconto no Pix (%)<input name="pct" type="number" inputmode="decimal" min="0" max="20" step="0.5" required></label>
           <button class="pill solid" type="submit">Salvar</button>
         </form>
         <form class="panel" id="reels-form" hidden><!-- vídeos saíram da home: painel escondido -->

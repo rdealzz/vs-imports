@@ -1,6 +1,6 @@
 // Página única de finalização: conta, entrega (endereço salvo), pagamento e
 // resumo. O pedido é criado no banco (place_order), que confere preço,
-// promoção, estoque e os 5% da primeira compra e baixa o estoque na hora.
+// promoção, estoque, o cupom (PRIMEIRACOMPRA: 1 vez por cliente) e o desconto do Pix, e baixa o estoque na hora.
 import { STORE, brl, img } from './data/products.js';
 import { loadCatalog } from './data/catalog.js';
 import { supabase, hasSupabase, friendly } from './lib/supabase.js';
@@ -22,22 +22,28 @@ const RETURN_ID = new URLSearchParams(location.search).get('pedido');
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let curTotal = 0;
-let catalog = [], eligible = false, addresses = [], addrId = null, ship = null, shipKey = '', shipOpts = [], quoteId = null;
+let catalog = [], coupon = null, pixPct = 0, addresses = [], addrId = null, ship = null, shipKey = '', shipOpts = [], quoteId = null;
 const find = (id) => catalog.find((p) => p.id === id);
 const delivery = () => document.querySelector('[name=delivery]:checked').value;
 const pay = () => document.querySelector('[name=pay]:checked').value;
+const r2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+// desconto do Pix: sobre as peças já com o cupom (o frete não entra); igual ao banco (place_order)
+const pixOff = (sub, disc) => r2((sub - disc) * pixPct / 100);
+// valor do Pix de um pedido já criado: o total guarda o preço do cartão
+const pixTotal = (o) => r2(+o.total - (o.pix_paid ? 0 : +o.pix_discount || 0));
+const pctTxt = (v) => String(+v).replace('.', ',') + '%';
 
 function step(n) { document.querySelectorAll('.co-steps li').forEach((li) => li.classList.toggle('on', +li.dataset.step <= n)); }
 
 function renderConta() {
   const box = $('#conta');
   if (!auth.user) {
-    box.innerHTML = `<p>Entre ou crie sua conta para finalizar. Na primeira compra você ganha <b>5% de desconto</b>.</p>
-      <div class="row"><button class="pill solid" type="button" data-co-login="criar">Criar conta e ganhar 5%</button><button class="pill" type="button" data-co-login="entrar">Já tenho conta</button></div>`;
+    box.innerHTML = `<p>Entre ou crie sua conta para finalizar. Na primeira compra, use o cupom <b>PRIMEIRACOMPRA</b> e ganhe 5% de desconto.</p>
+      <div class="row"><button class="pill solid" type="button" data-co-login="criar">Criar conta</button><button class="pill" type="button" data-co-login="entrar">Já tenho conta</button></div>`;
   } else {
     const p = auth.profile || {};
     box.innerHTML = `<div class="who"><b>${esc(p.full_name || auth.user.email)}</b><span>${esc(auth.user.email)}${p.phone ? ' · ' + esc(p.phone) : ''}</span></div>
-      ${p.phone ? '' : '<p class="co-warn">Sua conta não tem WhatsApp cadastrado: fale com a gente para liberar o desconto de primeira compra.</p>'}`;
+      ${p.phone ? '' : '<p class="co-warn">Sua conta não tem WhatsApp cadastrado: cadastre em Minha conta para usar o cupom de primeira compra.</p>'}`;
   }
 }
 
@@ -76,6 +82,7 @@ function renderPay() {
   slot.querySelector('.cf-addr')?.toggleAttribute('hidden', delivery() === 'entrega');
   // CPF de quem paga: na entrega o da transportadora serve para o Pix; no cartão é o do titular
   document.querySelector('[name=pay][value=Cartão] + span small').textContent = PAY_ONLINE ? parcLabel() : 'Em até 3x sem juros';
+  document.querySelector('[name=pay][value=Pix] + span small').innerHTML = pixPct > 0 ? `Aprovação na hora · <b class="gold-t">${pctTxt(pixPct)} OFF</b>` : 'Aprovação na hora';
   $('#pcpf-f').hidden = !online || (!card && delivery() === 'entrega');
   $('#pcpf-f span').textContent = card ? 'CPF do titular do cartão' : 'CPF de quem paga';
   $('#pay-note').innerHTML = online ? (card ? 'O pagamento é aprovado na hora e seus dados de cartão vão criptografados direto para o Asaas.'
@@ -95,7 +102,8 @@ function renderSummary() {
       <span class="pr">${p.compareAt ? `<s>${brl(p.compareAt * i.qty)}</s>` : ''}${brl(p.finalPrice * i.qty)}</span></li>`;
   }).join('') : `<li class="empty">Sua sacola está vazia. <a href="produtos.html">Ver o catálogo</a></li>`;
   const sub = list.reduce((s, i) => s + find(i.id).finalPrice * i.qty, 0);
-  const disc = eligible ? Math.round(sub * 5) / 100 : 0;
+  const disc = coupon ? r2(sub * coupon.percent / 100) : 0;
+  const isPix = pay() === 'Pix', pix = isPix && list.length ? pixOff(sub, disc) : 0;
   // frete oficial vem do banco pelo CEP do endereço escolhido
   const a = delivery() === 'entrega' ? addresses.find((x) => x.id === addrId) : null;
   const key = a ? `${a.cep}|${sub}|${list.map((i) => `${i.id}:${i.qty}`).join(',')}` : '';
@@ -118,12 +126,43 @@ function renderSummary() {
   const shipTxt = delivery() !== 'entrega' ? 'grátis' : !a ? 'informe o endereço' : !ship ? 'calculando…' : ship.err ? 'a combinar' : ship.free || !shipVal ? '<b class="free">grátis</b>' : brl(shipVal);
   freeBarHTML(list.length ? sub : 0).then((h) => { $('#free').innerHTML = delivery() === 'entrega' ? h : ''; });
   $('#tot').innerHTML = `<div><dt>Subtotal</dt><dd>${brl(sub)}</dd></div>
-    ${eligible ? `<div class="gold"><dt>Primeira compra (−5%)</dt><dd>−${brl(disc)}</dd></div>` : !auth.user && list.length ? '<div class="hint"><dt>Crie sua conta e ganhe 5% na 1ª compra</dt><dd></dd></div>' : ''}
+    ${coupon ? `<div class="gold"><dt>Cupom ${esc(coupon.code)} (−${pctTxt(coupon.percent)})</dt><dd>−${brl(disc)}</dd></div>` : ''}
+    ${pix ? `<div class="gold"><dt>Pagando no Pix (−${pctTxt(pixPct)})</dt><dd>−${brl(pix)}</dd></div>` : ''}
     <div><dt>${delivery() === 'entrega' ? `Frete${a && ship?.days ? ` <small>· ${esc(ship.days)}</small>` : ''}` : 'Retirada na loja'}</dt><dd>${shipTxt}</dd></div>
-    <div class="t"><dt>Total</dt><dd>${brl(sub - disc + shipVal)}</dd></div>`;
-  curTotal = sub - disc + shipVal;
+    <div class="t"><dt>Total${isPix && pix ? ' no Pix' : ''}</dt><dd>${brl(r2(sub - disc - pix + shipVal))}</dd></div>
+    ${!isPix && pixPct > 0 && list.length ? `<div class="hint"><dt>No Pix sai ${brl(r2(sub - disc - pixOff(sub, disc) + shipVal))} (${pctTxt(pixPct)} OFF)</dt><dd></dd></div>` : ''}`;
+  renderCoupon(list.length > 0);
+  curTotal = r2(sub - disc + shipVal);
   setParcelas($('#card-slot'), curTotal, refresh);
   return list;
+}
+
+// cupom: confere no banco (coupon_check) só para mostrar; quem vale é o place_order
+function renderCoupon(show) {
+  const box = $('#cupom'); if (!box) return;
+  box.hidden = !show;
+  const key = !auth.user ? 'anon' : coupon ? 'on:' + coupon.code : 'off';
+  if (box.dataset.k === key) return;
+  box.dataset.k = key;
+  if (!auth.user) { box.innerHTML = '<p class="cp-hint">Tem cupom? <button class="link" type="button" data-co-login="criar">Entre ou crie sua conta</button> para usar. Primeira compra: <b>PRIMEIRACOMPRA</b>.</p>'; return; }
+  if (coupon) {
+    box.innerHTML = `<p class="cp-on"><span>Cupom <b>${esc(coupon.code)}</b> aplicado</span><button class="link" type="button" id="cp-off">Remover</button></p>`;
+    $('#cp-off').onclick = () => { coupon = null; refresh(); };
+    return;
+  }
+  box.innerHTML = `<form class="cp-form" id="cp-form" novalidate><label class="lf"><input id="cp-code" maxlength="30" placeholder=" " autocomplete="off" autocapitalize="characters" spellcheck="false"><span>Cupom de desconto</span></label>
+    <button class="pill" type="submit">Aplicar</button></form><p class="cp-msg" id="cp-msg" role="status" aria-live="polite"></p>`;
+  $('#cp-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $('#cp-code').value.trim(), m = $('#cp-msg'), btn = e.target.querySelector('button');
+    if (!code) { m.textContent = 'Digite o código do cupom.'; $('#cp-code').focus(); return; }
+    btn.disabled = true; m.textContent = 'Conferindo o cupom…';
+    const { data, error } = await supabase.rpc('coupon_check', { p_code: code });
+    btn.disabled = false;
+    const c = Array.isArray(data) ? data[0] : data;
+    if (error || !c) { m.textContent = error ? friendly(error) : 'Cupom inválido ou expirado.'; return; }
+    coupon = { code: c.code, percent: +c.percent }; refresh();
+  };
 }
 
 function refresh() {
@@ -153,7 +192,7 @@ document.addEventListener('input', (e) => { if (['cpf', 'pcpf', 'ps-cpf', 'pix-c
 async function submit() {
   const msg = $('#msg'), go = $('#go');
   if (!hasSupabase) { msg.textContent = 'Finalização indisponível no momento.'; return; }
-  if (!auth.user) { openAuth('criar', { reason: 'Crie sua conta para finalizar e ganhe <b>5% de desconto</b> na primeira compra.' }); return; }
+  if (!auth.user) { openAuth('criar', { reason: 'Crie sua conta para finalizar. Na primeira compra, use o cupom <b>PRIMEIRACOMPRA</b> e ganhe 5% de desconto.' }); return; }
   const items = bag.items.filter((i) => find(i.id));
   const del = delivery();
   if (del === 'entrega' && !cpfOk(cpfDigits())) { msg.textContent = 'Digite um CPF válido de quem vai receber (a transportadora exige).'; $('#cpf').focus(); return; }
@@ -171,8 +210,12 @@ async function submit() {
     items: items.map((i) => ({ id: i.id, qty: i.qty, color: i.color, size: i.size })),
     p_delivery: del, p_notes: notes, p_address_id: del === 'entrega' ? addrId : null,
     p_quote_id: del === 'entrega' ? quoteId : null, p_document: del === 'entrega' ? cpfDigits() : null,
+    p_coupon: coupon?.code || null, p_payment: { Pix: 'pix', Cartão: 'credito' }[pay()] || null,
   });
-  if (error) { msg.textContent = friendly(error); go.disabled = false; catalog = await loadCatalog({ fresh: true }); refresh(); return; }
+  if (error) {
+    // cupom recusado na hora de fechar (já usado, sem WhatsApp...): tira o cupom e mostra o total certo
+    if (/cupom_/.test(error.message || '')) coupon = null;
+    msg.textContent = friendly(error); go.disabled = false; catalog = await loadCatalog({ fresh: true }); refresh(); return; }
   // pagamento online (Asaas, sem sair do site): Pix com QR Code na tela ou cartão aprovado na hora
   if (online) {
     bag.clear();
@@ -189,8 +232,9 @@ async function submit() {
   const a = del === 'entrega' ? addresses.find((x) => x.id === addrId) : null;
   const lines = items.map((i) => `• ${i.qty}x ${find(i.id)?.name} (${[i.color, i.size].filter(Boolean).join(', ')})`);
   const text = [`Olá, VS Imports! Fiz o pedido #${o.number} pelo site:`, ...lines,
-    `Total: ${brl(+o.total)}${+o.discount ? ` (com ${brl(+o.discount)} de desconto)` : ''}`, `Pagamento: ${pay()}`,
-    a ? `Entrega: ${a.street}, ${a.number}${a.complement ? ' ' + a.complement : ''} - ${a.district}, ${a.city}/${a.state}, CEP ${a.cep}` : 'Vou retirar na loja.'].join('\n');
+    `Total: ${brl(+o.total)}${+o.discount ? ` (com ${brl(+o.discount)} de desconto${o.coupon_code ? `, cupom ${o.coupon_code}` : ''})` : ''}`,
+    pay() === 'Pix' && +o.pix_discount ? `No Pix: ${brl(pixTotal(o))}` : null, `Pagamento: ${pay()}`,
+    a ? `Entrega: ${a.street}, ${a.number}${a.complement ? ' ' + a.complement : ''} - ${a.district}, ${a.city}/${a.state}, CEP ${a.cep}` : 'Vou retirar na loja.'].filter(Boolean).join('\n');
   const pdfItems = items.map((i) => { const p = find(i.id); return { name: p.name, color: i.color, size: i.size, qty: i.qty, unit_price: p.finalPrice, photo: p.photos?.[0] || new URL(img(p.id, i.ci ? 'card-' + i.ci : 'card'), location.href).href }; });
   const pdf = orderPdf(o, pdfItems); // gera em segundo plano
   const link = pdf.then((b) => uploadPdf(supabase, b, o)); // e já guarda para o link do WhatsApp
@@ -200,7 +244,7 @@ async function submit() {
   const done = $('#done'); done.hidden = false;
   done.innerHTML = `<img src="${import.meta.env.BASE_URL}brand/vs-logo.svg" alt="" width="120" height="120">
     <p class="eyebrow">Pedido confirmado</p><h1>Pedido #${o.number}</h1>
-    <p>Total <b>${brl(+o.total)}</b>${+o.discount ? `, você economizou ${brl(+o.discount)}` : ''}. Suas peças estão reservadas por 48 horas.</p>
+    <p>Total <b>${brl(+o.total)}</b>${pay() === 'Pix' && +o.pix_discount ? ` (no Pix: <b>${brl(pixTotal(o))}</b>)` : ''}${+o.discount ? `, você economizou ${brl(+o.discount)}` : ''}. Suas peças estão reservadas por 48 horas.</p>
     <p>${del === 'entrega' ? `${+o.shipping ? `Frete ${brl(+o.shipping)} já incluído no total.` : 'Frete grátis!'} Envie o pedido abaixo para combinarmos o pagamento.` : 'Envie a mensagem abaixo e combine o horário da retirada.'}</p>
     <div class="done-act">
       <a class="pill solid lg" id="pdf-wa" href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" aria-disabled="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3Z"/></svg><span>Preparando o PDF…</span></a>
@@ -327,14 +371,16 @@ function payScreen(o, opt = {}) {
   const done = $('#done'); done.hidden = false; done.classList.add('pay-mode');
   if (!payCpf && o.customer_document) payCpf = o.customer_document;
   const tab = opt.metodo === 'cartao' ? 'cartao' : 'pix', ate = reservaAte(o);
+  const vPix = pixTotal(o), temPix = vPix < +o.total;
+  const totalTab = (t) => t === 'pix' ? vPix : +o.total;
   done.innerHTML = `<div class="pay-panel">
     <header class="pay-head">
       <div><p class="eyebrow">Pedido #${o.number}</p><h1>Pagamento</h1></div>
-      <div class="pay-total"><small>Total</small><strong>${brl(+o.total)}</strong></div>
+      <div class="pay-total"><small id="ps-tlab">${tab === 'pix' && temPix ? 'Total no Pix' : 'Total'}</small><strong id="ps-tot">${brl(totalTab(tab))}</strong></div>
     </header>
     <p class="pay-res">${ICON.lock}<span>Peças reservadas para você${ate ? ` até <b>${ate}</b>` : ' por 48 horas'}.</span></p>
     <div class="pay-tabs" role="tablist" aria-label="Forma de pagamento">
-      <button type="button" role="tab" data-tab="pix" aria-selected="${tab === 'pix'}">${ICON.pix}<span>Pix</span><em>aprovação na hora</em></button>
+      <button type="button" role="tab" data-tab="pix" aria-selected="${tab === 'pix'}">${ICON.pix}<span>Pix</span><em>${temPix ? `${brl(vPix)} · com desconto` : 'aprovação na hora'}</em></button>
       <button type="button" role="tab" data-tab="cartao" aria-selected="${tab === 'cartao'}">${ICON.card}<span>Cartão de crédito</span><em>${parcLabel()}</em></button></div>
     <div class="pay-pane" data-pane="pix"${tab === 'pix' ? '' : ' hidden'}><div class="pix-box" id="pix-box"></div></div>
     <div class="pay-pane" data-pane="cartao"${tab === 'cartao' ? '' : ' hidden'}>
@@ -355,6 +401,8 @@ function payScreen(o, opt = {}) {
     done.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
     done.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.tab));
     payMsg('');
+    $('#ps-tot').textContent = brl(totalTab(b.dataset.tab));
+    $('#ps-tlab').textContent = b.dataset.tab === 'pix' && temPix ? 'Total no Pix' : 'Total';
     if (b.dataset.tab === 'cartao' && !$('#ps-cpf').value && payCpf) $('#ps-cpf').value = cpfFmt(payCpf);
     if (b.dataset.tab === 'pix' && !$('#pix-box').dataset.ok) pixGen();
   }));
@@ -427,7 +475,7 @@ function showPaid(o) {
   const done = $('#done'); done.hidden = false; done.classList.add('pay-mode');
   done.innerHTML = `<div class="pay-panel pay-ok">
     <span class="ok-badge">${ICON.check}</span>
-    <p class="eyebrow">Pedido #${o.number} · ${brl(+o.total)}</p><h1>Pagamento aprovado!</h1>
+    <p class="eyebrow">Pedido #${o.number} · <span id="ok-tot">${brl(+o.total)}</span></p><h1>Pagamento aprovado!</h1>
     <p>Recebemos seu pagamento. Já estamos separando suas peças.</p>
     <ul class="ok-next">
       <li><b>Acompanhe</b> em Minha conta → Meus pedidos.</li>
@@ -436,6 +484,8 @@ function showPaid(o) {
     <div class="done-act"><a class="pill lg block" href="${waLink(o)}" target="_blank" rel="noopener">Falar no WhatsApp</a>
       <a class="link" href="${STORE.vipGroup}" target="_blank" rel="noopener">Entrar no grupo VIP de ofertas</a></div>
   </div>`;
+  // pago no Pix: o banco já tirou o desconto do total; mostra o valor que foi pago
+  supabase.from('orders').select('total').eq('id', o.id).maybeSingle().then(({ data }) => { if (data && $('#ok-tot')) $('#ok-tot').textContent = brl(+data.total); });
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -444,7 +494,7 @@ async function showReturn() {
   $('#co').hidden = true; step(4); document.body.classList.add('co-finished');
   const done = $('#done'); done.hidden = false;
   if (!auth.user) { done.innerHTML = '<h1>Entre na sua conta</h1><p>Entre para ver a situação do seu pedido.</p><button class="pill solid lg" type="button" data-co-login="entrar">Entrar</button>'; return; }
-  const { data: o } = await supabase.from('orders').select('id, number, total, status, delivery, customer_document, created_at').eq('id', RETURN_ID).maybeSingle();
+  const { data: o } = await supabase.from('orders').select('id, number, total, shipping, pix_discount, pix_paid, status, delivery, customer_document, created_at').eq('id', RETURN_ID).maybeSingle();
   if (!o) { done.innerHTML = '<h1>Pedido não encontrado</h1><p><a href="./">Voltar para a loja</a></p>'; return; }
   await payReady;
   if (['pago', 'separado', 'entregue'].includes(o.status)) { showPaid(o); return; }
@@ -462,8 +512,7 @@ async function showReturn() {
 
 async function onAuth() {
   if (RETURN_ID) { showReturn(); return; }
-  eligible = false;
-  if (hasSupabase && auth.user) { const { data } = await supabase.rpc('first_purchase_eligible'); eligible = !!data; }
+  if (!auth.user) coupon = null;
   renderConta(); await renderAddr(); refresh();
 }
 
@@ -480,6 +529,7 @@ renderFooter(undefined, { home: './' });
 initHeader();
 const payReady = hasSupabase ? supabase.functions.invoke('pagamento-criar', { body: { check: true } })
   .then(({ data }) => { PAY_ONLINE = !!data?.online && data?.conectado !== false; MAX_PARC = data?.parcelas || 12; SEM_JUROS = data?.sem_juros ?? 3; JUROS = data?.juros ?? 2.99; refresh(); }).catch(() => {}) : Promise.resolve();
+if (hasSupabase) supabase.rpc('pix_discount_pct').then(({ data }) => { pixPct = +data || 0; refresh(); });
 catalog = await loadCatalog();
 refresh();
 initAuth().then(() => auth.on(() => onAuth()));

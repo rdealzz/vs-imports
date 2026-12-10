@@ -26,7 +26,8 @@ Projeto `vs-imports` (região São Paulo). As chaves em `.env` são públicas po
 quem protege os dados são as regras do banco (RLS) e as funções em `supabase/migrations/`.
 
 Regras que rodam **no banco** (o navegador nunca decide preço, desconto ou estoque):
-- **Cupom PRIMEIRA5**: 5% automático na primeira compra de quem tem conta (site e balcão).
+- **Cupom PRIMEIRACOMPRA**: 5% nas peças, digitado no checkout (ou no Vender do painel). Vale 1 vez por cliente, por conta e por WhatsApp; pedido cancelado/expirado devolve o cupom. É o único cupom ativo.
+- **Desconto no Pix**: 5% (ajustável em Ajustes, 0 a 20%) sobre as peças já com o cupom; o frete não entra. O pedido guarda o preço do cartão em `total` e o desconto possível em `pix_discount`; quando é pago no Pix, o banco baixa o total sozinho (gatilho `orders_pix_desconto`).
 - **Estoque por variante (cor + tamanho)**: toda venda baixa na hora, com trava da linha, então duas vendas simultâneas não vendem a mesma peça. Sem estoque, a venda é recusada e a peça/variante aparece **Esgotado** no site. Cancelar devolve o estoque.
 - **Promoção**: preço normal + promocional (+ data de fim opcional); volta sozinho ao normal.
 - **Custo e lucro**: cada item vendido guarda preço e custo do momento. Custo só o dono vê.
@@ -53,7 +54,7 @@ no desenvolvimento e o domínio final depois). Os links de confirmação e de no
 | `src/data/catalog.js` | Catálogo vivo do banco (preço final, promoção, fotos, variantes) |
 | `src/lib/supabase.js` | Cliente do Supabase e mensagens de erro em português |
 | `src/ui/auth.js` | Login, cadastro, recuperar senha, "Meus pedidos" |
-| `src/ui/bag.js` | Sacola agrupada por peça, checkout pelo banco, 5% na 1ª compra |
+| `src/ui/bag.js` | Sacola agrupada por peça, checkout pelo banco, valor no Pix |
 | `src/admin.js` | Painel da loja |
 | `src/three/store.js` | Loja 3D (fora do site desde 10/12/2026; o código ficou guardado) |
 | `supabase/migrations/` | Estrutura do banco, em ordem |
