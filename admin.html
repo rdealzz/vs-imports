@@ -41,6 +41,18 @@
     <div class="adm-me" id="me"></div>
   </aside>
 
+  <!-- sininho: toda venda paga (site e painel) aparece aqui na hora; só dono/dev -->
+  <div class="bell-wrap" id="bell-wrap" data-owner hidden>
+    <button class="bell" type="button" id="bell" aria-label="Notificações de vendas" aria-expanded="false" aria-controls="bell-pop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <b class="bell-n" id="bell-n" hidden></b>
+    </button>
+    <div class="bell-pop" id="bell-pop" hidden>
+      <header><b>Vendas</b><button class="link" type="button" id="bell-pedidos">Ver pedidos</button></header>
+      <ul id="bell-list"></ul>
+    </div>
+  </div>
+
   <main class="adm-main">
     <!-- RESUMO -->
     <section class="view" id="v-resumo">

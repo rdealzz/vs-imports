@@ -9,6 +9,7 @@ export type Pedido = {
   payment?: string | null; installments?: number | null;
   delivery: string; shipping_address?: Endereco | null; shipping_service_name?: string | null; shipping_days?: number | null;
   tracking_code?: string | null;
+  channel?: string | null; vendedor?: string | null;
 };
 export type Tipo = 'pago' | 'enviado' | 'retirada' | 'entregue';
 export type Loja = { site: string; whatsapp: string; horario: string; local: string };
@@ -39,6 +40,7 @@ const pagamento = (p: Pedido) => {
   if (p.payment === 'pix') return 'Pix';
   if (p.payment === 'credito') return n > 1 ? `cartão de crédito em ${n}x` : 'cartão de crédito à vista';
   if (p.payment === 'debito') return 'cartão de débito';
+  if (p.payment === 'dinheiro') return 'dinheiro';
   return '';
 };
 const enderecoHTML = (a?: Endereco | null) => {
@@ -199,18 +201,24 @@ export function montar(tipo: Tipo, p: Pedido, l: Loja = LOJA_PADRAO): Email {
   };
 }
 
-// aviso para a loja a cada venda paga pelo site
+// aviso para a loja a cada venda paga (site, balcão, Instagram, WhatsApp)
+const ONDE: Record<string, string> = { site: 'no site', loja: 'no balcão', instagram: 'pelo Instagram', whatsapp: 'pelo WhatsApp' };
 export function avisoLoja(p: Pedido, l: Loja = LOJA_PADRAO): Email {
-  const pg = pagamento(p);
+  const pg = pagamento(p), site = !p.channel || p.channel === 'site';
+  const onde = ONDE[p.channel || 'site'] || 'no site';
+  const cliente = p.customer_name ? esc(p.customer_name) : '';
+  const intro = site
+    ? `<b style="color:${INK};">${cliente || 'Cliente'}</b> pagou o pedido <b style="color:${INK};">nº ${esc(p.number)}</b> pelo site. ${p.delivery === 'entrega' ? 'Gere a etiqueta de envio no painel.' : 'O cliente vai retirar na loja.'}`
+    : `${p.vendedor ? `<b style="color:${INK};">${esc(p.vendedor)}</b> registrou` : 'Foi registrada'} uma venda ${onde}: pedido <b style="color:${INK};">nº ${esc(p.number)}</b>${cliente ? ` para <b style="color:${INK};">${cliente}</b>` : ''}.`;
   return {
-    subject: `Nova venda no site · pedido nº ${p.number} · ${brl(p.total)}`,
+    subject: `Nova venda ${onde} · pedido nº ${p.number} · ${brl(p.total)}`,
     html: layout(l, {
-      preheader: `${p.customer_name || 'Cliente'} pagou ${brl(p.total)}${pg ? ' no ' + pg : ''}.`,
-      title: 'Nova venda no site',
-      intro: `<b style="color:${INK};">${esc(p.customer_name || 'Cliente')}</b> pagou o pedido <b style="color:${INK};">nº ${esc(p.number)}</b>. ${p.delivery === 'entrega' ? 'Gere a etiqueta de envio no painel.' : 'O cliente vai retirar na loja.'}`,
+      preheader: `${p.customer_name || 'Cliente'} · ${brl(p.total)}${pg ? ' · ' + pg : ''}${p.vendedor ? ' · ' + p.vendedor : ''}`,
+      title: `Nova venda ${onde}`,
+      intro,
       corpo: resumo(p) + (p.delivery === 'entrega' && p.shipping_address ? `<div style="height:18px;"></div>` + caixa('Enviar para', enderecoHTML(p.shipping_address)) : ''),
-      botao: { texto: 'Abrir o painel', url: `${l.site.replace(/\/$/, '')}/admin.html` },
+      botao: { texto: 'Abrir o painel', url: `${l.site.replace(/\/$/, '')}/admin.html#pedidos` },
     }),
-    text: texto([`Nova venda no site: pedido nº ${p.number}, ${brl(p.total)}.`, `Cliente: ${p.customer_name || '-'}`, '', textoItens(p)]),
+    text: texto([`Nova venda ${onde}: pedido nº ${p.number}, ${brl(p.total)}.`, `Cliente: ${p.customer_name || '-'}`, p.vendedor ? `Vendedor: ${p.vendedor}` : null, '', textoItens(p)]),
   };
 }

@@ -56,7 +56,7 @@ auth.on(async (user, profile) => {
   gate.hidden = true; app.hidden = false;
   $$('[data-owner]').forEach((n) => (n.hidden = !auth.isOwner));
   $('#me').innerHTML = `<b>${esc(profile.full_name || user.email)}</b><span>${profile.title ? esc(profile.title) + ' · ' : ''}${ROLE[profile.role]}</span><button class="link" data-logout>Sair</button>`;
-  if (!started) { started = true; await reloadCatalog(); go(location.hash.slice(1) || 'resumo'); }
+  if (!started) { started = true; await reloadCatalog(); go(location.hash.slice(1) || 'resumo'); if (auth.isOwner) initBell().catch(() => {}); }
 });
 
 /* ============================================================ navegação */
@@ -71,6 +71,74 @@ function go(v) {
   VIEWS[v]().catch((e) => finErr(e, v));
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+/* ============================================================== sininho */
+// Toda venda paga (site e painel) vira um aviso no banco (store_notifications) e chega aqui na hora
+// pelo Realtime. Só dono/dev veem (regra do banco). O número conta as vendas depois da última olhada.
+const bell = { seen: 0, on: false, open: false, items: [] };
+const quando = (d) => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 60) return 'agora';
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+};
+async function initBell() {
+  if (bell.on) return; bell.on = true;
+  const { data: s } = await supabase.from('notification_seen').select('seen_at').eq('user_id', auth.user.id).maybeSingle();
+  bell.seen = s ? +new Date(s.seen_at) : Date.now() - 864e5; // primeira vez: conta só as vendas das últimas 24 h
+  await loadBell();
+  supabase.channel('vendas-sininho')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'store_notifications' }, () => loadBell(true))
+    .subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadBell(); });
+  setInterval(() => { if (!document.hidden) loadBell(true); }, 120000); // garantia se o Realtime cair
+}
+async function loadBell(nova = false) {
+  const { data, error } = await supabase.from('store_notifications')
+    .select('id, created_at, seller, orders(id, number, total, channel, customer_name, payment)')
+    .order('created_at', { ascending: false }).limit(30);
+  if (error) return;
+  const antes = bell.items[0]?.id;
+  bell.items = data || [];
+  renderBell();
+  const n = bell.items[0];
+  if (nova && n && antes !== undefined && n.id !== antes) {
+    const o = n.orders || {};
+    toast(`Nova venda · ${CH[o.channel] || 'Site'} · pedido #${o.number} · ${brl(+o.total || 0)}`);
+    beep(true);
+    const b = $('#bell'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+  }
+}
+function renderBell() {
+  const novas = bell.open ? 0 : bell.items.filter((n) => +new Date(n.created_at) > bell.seen).length;
+  const badge = $('#bell-n'); badge.hidden = !novas; badge.textContent = novas > 9 ? '9+' : String(novas);
+  $('#bell').setAttribute('aria-label', novas ? `${novas} ${novas > 1 ? 'vendas novas' : 'venda nova'}` : 'Notificações de vendas');
+  document.title = (novas ? `(${novas}) ` : '') + 'Painel | VS Imports';
+  $('#bell-list').innerHTML = bell.items.length ? bell.items.map((n) => {
+    const o = n.orders || {};
+    const det = [quando(n.created_at), o.customer_name, n.seller && `por ${n.seller}`, PAY[o.payment]].filter(Boolean).map(esc).join(' · ');
+    return `<li class="${+new Date(n.created_at) > bell.seen ? 'new' : ''}"><button type="button" data-bell-o>
+      <span class="t">${esc(CH[o.channel] || 'Site')} · pedido #${esc(o.number ?? '')}</span><span class="v">${brl(+o.total || 0)}</span><small>${det}</small></button></li>`;
+  }).join('') : '<li class="muted">Nenhuma venda ainda.</li>';
+}
+function toggleBell(open = !bell.open) {
+  bell.open = open; $('#bell-pop').hidden = !open; $('#bell').setAttribute('aria-expanded', String(open));
+  if (open) {
+    renderBell(); // abre com as novas destacadas
+    // marca como visto até a venda mais nova (hora do servidor, não do aparelho)
+    const top = bell.items[0] ? +new Date(bell.items[0].created_at) : 0;
+    if (top > bell.seen) supabase.from('notification_seen').upsert({ user_id: auth.user.id, seen_at: new Date(top).toISOString() }).then(() => {});
+    bell.next = Math.max(bell.seen, top);
+  } else {
+    if (bell.next) bell.seen = bell.next;
+    renderBell();
+  }
+}
+$('#bell').addEventListener('click', (e) => { e.stopPropagation(); toggleBell(); });
+$('#bell-pop').addEventListener('click', (e) => { if (e.target.closest('[data-bell-o], #bell-pedidos')) { toggleBell(false); go('pedidos'); } });
+document.addEventListener('click', (e) => { if (bell.open && !e.target.closest('#bell-wrap')) toggleBell(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && bell.open) { toggleBell(false); $('#bell').focus(); } });
 
 /* =============================================================== resumo */
 // PIN: o faturamento (Resumo e Relatório) só abre com o PIN do dono, conferido no banco.

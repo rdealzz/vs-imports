@@ -59,7 +59,8 @@ Se o envio falhar, o pedido segue normal.
 
 **Secrets** (Supabase → Edge Functions → Secrets):
 - `RESEND_API_KEY`: chave do Resend com **Sending access** (obrigatória; sem ela nada sai).
-- `LOJA_EMAIL_AVISO` (opcional): e-mail(s) da loja, separados por vírgula, que recebem "Nova venda no site".
+- `LOJA_EMAIL_AVISO` (opcional): e-mail(s) da loja, separados por vírgula, que recebem o aviso de **toda venda paga**:
+  site, balcão, Instagram e WhatsApp (com o nome de quem registrou a venda no painel).
 - `EMAIL_RESPONDER_PARA` (opcional): para onde vai a resposta se o cliente responder o e-mail.
 
 **Testar** (Supabase → SQL Editor; troque pelo seu e-mail):
@@ -71,3 +72,8 @@ select net.http_post(
 ```
 Chegam os 4 modelos e o aviso da loja, com "[Teste]" no assunto. A resposta fica em `net._http_response`.
 Para reenviar um e-mail de um pedido (dono logado, `supabase.functions.invoke('email-pedido', …)`): `{ order_id, tipo: 'pago' | 'enviado' | 'retirada' | 'entregue', reenviar: true }`.
+
+## 5. Sininho do painel
+Toda venda paga (site e painel) vira um aviso em `store_notifications` (migração `20261210000200_aviso_de_venda.sql`)
+e aparece na hora no sininho do painel, com som, sem recarregar a página (Supabase Realtime).
+Só dono e desenvolvedor veem. O número conta as vendas desde a última vez que a pessoa abriu o sininho.

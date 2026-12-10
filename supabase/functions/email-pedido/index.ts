@@ -1,7 +1,8 @@
 // E-mails de pedido para o cliente, pelo Resend (remetente nao-responda@vsimpoorts.com.br).
 // Quem chama:
 //  - o gatilho do banco (orders_email_aviso), quando o pedido do site muda de situação:
-//      header x-email-token + { order_id, tipos: ['pago' | 'enviado' | 'retirada' | 'entregue'] }
+//      header x-email-token + { order_id, tipos: ['pago' | 'enviado' | 'retirada' | 'entregue' | 'loja'] }
+//      ('loja' = aviso de venda para LOJA_EMAIL_AVISO, em toda venda paga: site e painel)
 //      ou { teste: true, para }   -> exemplo de cada e-mail para "para" (teste pelo SQL Editor, ver LEIA-ME)
 //  - o dono/dev, logado: { teste: true }                    -> manda um exemplo de cada e-mail para o próprio e-mail
 //                        { order_id, tipo, reenviar: true } -> manda de novo um e-mail de um pedido
@@ -23,7 +24,9 @@ const FROM = Deno.env.get('EMAIL_FROM') || 'VS Imports <nao-responda@vsimpoorts.
 const REPLY = (Deno.env.get('EMAIL_RESPONDER_PARA') || '').trim();
 const AVISO = (Deno.env.get('LOJA_EMAIL_AVISO') || '').split(',').map((s) => s.trim()).filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
 const LOJA = { ...LOJA_PADRAO, site: Deno.env.get('SITE_URL') || LOJA_PADRAO.site };
-const TIPOS: Tipo[] = ['pago', 'enviado', 'retirada', 'entregue'];
+type Envio = Tipo | 'loja';
+const TIPOS: Envio[] = ['pago', 'enviado', 'retirada', 'entregue', 'loja'];
+const CLIENTE: Tipo[] = ['pago', 'enviado', 'retirada', 'entregue'];
 
 const igual = (a: string, b: string) => {
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
@@ -44,17 +47,19 @@ async function enviar(to: string[], e: Email, chave: string, tipo: string) {
 }
 
 // o e-mail ainda faz sentido para a situação atual do pedido?
-const vale = (tipo: Tipo, o: Record<string, unknown>) => {
-  if (o.channel !== 'site' || !o.user_id) return false;
+const vale = (tipo: Envio, o: Record<string, unknown>) => {
   const st = String(o.status);
+  if (tipo === 'loja') return ['pago', 'separado', 'entregue'].includes(st);
+  if (o.channel !== 'site' || !o.user_id) return false;
   if (tipo === 'pago') return ['pago', 'separado', 'entregue'].includes(st);
   if (tipo === 'enviado') return o.delivery === 'entrega' && !!o.tracking_code && st !== 'cancelado';
   if (tipo === 'retirada') return o.delivery !== 'entrega' && st === 'separado';
   return st === 'entregue';
 };
 
-const CAMPOS = 'id, number, user_id, channel, status, delivery, customer_name, subtotal, discount, shipping, total, coupon_code, payment, installments, shipping_address, shipping_service_name, shipping_days, tracking_code, order_items(name, color, size, qty, unit_price)';
-const paraPedido = (o: Record<string, any>, nome: string): Pedido => ({
+const CAMPOS = 'id, number, user_id, created_by, channel, status, delivery, customer_name, subtotal, discount, shipping, total, coupon_code, payment, installments, shipping_address, shipping_service_name, shipping_days, tracking_code, order_items(name, color, size, qty, unit_price)';
+const paraPedido = (o: Record<string, any>, nome: string, vendedor: string): Pedido => ({
+  channel: o.channel, vendedor: vendedor || null,
   number: o.number, customer_name: o.customer_name || nome, subtotal: +o.subtotal || 0, discount: +o.discount || 0, shipping: +o.shipping || 0, total: +o.total || 0,
   coupon_code: o.coupon_code, payment: o.payment, installments: o.installments, delivery: o.delivery, shipping_address: o.shipping_address,
   shipping_service_name: o.shipping_service_name, shipping_days: o.shipping_days, tracking_code: o.tracking_code,
@@ -100,8 +105,9 @@ Deno.serve(async (req) => {
       if (!to) return json({ error: 'sem_email' }, 400);
       const ids: Record<string, string> = {};
       const teste = (e: Email): Email => ({ ...e, subject: '[Teste] ' + e.subject });
-      for (const t of TIPOS) ids[t] = await enviar([to], teste(montar(t, t === 'retirada' ? { ...EXEMPLO, delivery: 'retirada' } : EXEMPLO, LOJA)), crypto.randomUUID(), t);
+      for (const t of CLIENTE) ids[t] = await enviar([to], teste(montar(t, t === 'retirada' ? { ...EXEMPLO, delivery: 'retirada' } : EXEMPLO, LOJA)), crypto.randomUUID(), t);
       ids.loja = await enviar([to], teste(avisoLoja(EXEMPLO, LOJA)), crypto.randomUUID(), 'loja');
+      ids.balcao = await enviar([to], teste(avisoLoja({ ...EXEMPLO, channel: 'loja', vendedor: 'Vendedor Exemplo', delivery: 'retirada', payment: 'pix', installments: null, shipping: 0, total: 436.81 }, LOJA)), crypto.randomUUID(), 'loja');
       return json({ ok: true, para: to, ids });
     }
 
@@ -116,22 +122,26 @@ Deno.serve(async (req) => {
     const { data: u } = o.user_id ? await admin.auth.admin.getUserById(o.user_id) : { data: null };
     const email = u?.user?.email;
     const nome = String(u?.user?.user_metadata?.full_name || '');
+    let vendedor = '';
+    if (o.channel !== 'site' && o.created_by) {
+      const { data: pr } = await admin.from('profiles').select('full_name').eq('id', o.created_by).maybeSingle();
+      vendedor = String(pr?.full_name || '');
+    }
+    const p = paraPedido(o, nome, vendedor);
     const resultado: Record<string, string> = {};
 
     for (const tipo of tipos) {
       if (!vale(tipo, o)) { resultado[tipo] = 'nao_se_aplica'; continue; }
-      if (!email) { resultado[tipo] = 'cliente_sem_email'; continue; }
+      const para = tipo === 'loja' ? AVISO : email ? [email] : [];
+      if (!para.length) { resultado[tipo] = tipo === 'loja' ? 'sem_email_da_loja' : 'cliente_sem_email'; continue; }
       if (!gatilho && body.reenviar) await admin.from('order_emails').delete().eq('order_id', o.id).eq('kind', tipo);
       const { data: meu } = await admin.rpc('claim_order_email', { p_order: o.id, p_kind: tipo });
       if (!meu) { resultado[tipo] = 'ja_enviado'; continue; }
-      const p = paraPedido(o, nome);
       try {
-        const id = await enviar([email], montar(tipo, p, LOJA), `pedido-${o.id}-${tipo}${body.reenviar ? '-' + Date.now() : ''}`, tipo);
+        const msg = tipo === 'loja' ? avisoLoja(p, LOJA) : montar(tipo, p, LOJA);
+        const id = await enviar(para, msg, `pedido-${o.id}-${tipo}${body.reenviar ? '-' + Date.now() : ''}`, tipo);
         await admin.from('order_emails').update({ sent_at: new Date().toISOString(), resend_id: id, error: null }).eq('order_id', o.id).eq('kind', tipo);
         resultado[tipo] = 'enviado';
-        if (tipo === 'pago' && AVISO.length && !body.reenviar) {
-          await enviar(AVISO, avisoLoja(p, LOJA), `loja-${o.id}-pago`, 'loja').catch((e) => console.error('aviso loja', e));
-        }
       } catch (e) {
         console.error('email-pedido', tipo, o.number, e);
         await admin.from('order_emails').update({ error: String((e as Error).message || e).slice(0, 300) }).eq('order_id', o.id).eq('kind', tipo);
