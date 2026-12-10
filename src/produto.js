@@ -33,6 +33,7 @@ function render() {
   const cat = CATEGORIES.find((c) => c.id === p.cat) || { name: p.cat };
   $('#crumb').innerHTML = `<a href="produtos.html">Catálogo</a> / <a href="produtos.html?cat=${encodeURIComponent(p.cat)}">${esc(cat.name)}</a>`;
   $('#name').textContent = p.name;
+  $('#pdp').classList.toggle('sold', !p.available); // faixa ESGOTADO na foto
   const pct = discountPct(p);
   $('#price').innerHTML = priceHTML(p) + (pct ? ` <span class="badge sale inline">-${pct}%</span>` : '');
   $('#inst').textContent = installments(p.finalPrice) + (p.compareAt && p.promoUntil ? ` · promoção até ${new Date(p.promoUntil).toLocaleDateString('pt-BR')}` : '');

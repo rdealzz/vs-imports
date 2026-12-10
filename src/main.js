@@ -110,7 +110,8 @@ function renderCats(list) {
 /* ---------------- prateleiras (carrossel horizontal, 12 peças cada) ---------------- */
 function fillShelves(list) {
   const featured = list.filter((p) => p.featured), rest = list.filter((p) => !p.featured);
-  const avail = (a) => [...a.filter((p) => p.available), ...a.filter((p) => !p.available)];
+  // vitrines da home só com peças disponíveis (esgotadas ficam na página de produtos)
+  const avail = (a) => { const ok = a.filter((p) => p.available); return ok.length ? ok : a; };
   const shelves = {
     mais: avail([...featured, ...rest]).slice(0, 12),
     novos: avail(list.slice().reverse()).slice(0, 12),

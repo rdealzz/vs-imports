@@ -79,8 +79,13 @@ function render() {
   $('#plp-subs').innerHTML = subs.length ? [{ id: '', name: 'Tudo' }, ...subs].map((s) => `<button class="chip" type="button" data-sub="${s.id}" aria-pressed="${s.id === state.sub}">${esc(s.name)}</button>`).join('') : '';
 
   const list = sorted(catalog.filter((p) => (state.cat === 'todos' || p.cat === state.cat) && (!sub || inSub(p, sub))));
-  $('#grid').innerHTML = list.slice(0, state.shown).map(shopCardHTML).join('');
-  $('#plp-count').textContent = catalog.length ? `${list.length} ${list.length === 1 ? 'peça' : 'peças'}` : '';
+  // disponíveis primeiro; as esgotadas vêm separadas por uma divisória
+  const shown = list.slice(0, state.shown);
+  const out = list.filter((p) => !p.available).length;
+  const cut = shown.findIndex((p) => !p.available);
+  const divider = `<li class="plp-divider" aria-hidden="false"><p><b>Esgotados</b><span>Acabaram por enquanto. <a href="https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent('Olá, VS Imports! Quero saber da reposição de uma peça esgotada.')}" target="_blank" rel="noopener">Pergunte da reposição</a></span></p></li>`;
+  $('#grid').innerHTML = shown.map((p, i) => (i === cut ? divider : '') + shopCardHTML(p)).join('');
+  $('#plp-count').textContent = catalog.length ? `${list.length - out} ${list.length - out === 1 ? 'disponível' : 'disponíveis'}${out ? ` · ${out} ${out === 1 ? 'esgotada' : 'esgotadas'}` : ''}` : '';
   $('#plp-empty').hidden = !!list.length || !catalog.length;
   const more = list.length - state.shown;
   $('#plp-more').hidden = more <= 0;
