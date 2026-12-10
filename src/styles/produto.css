@@ -61,3 +61,9 @@
 .pdp-404 { text-align: center; padding: 64px 16px; max-width: 520px; margin: 0 auto; }
 .pdp-404 h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 6vw, 44px); margin: 6px 0 12px; }
 .pdp-404 p { color: var(--ink-d, inherit); margin: 0 0 22px; }
+
+/* peça esgotada: faixa por cima da foto */
+.pdp.sold .pdp-media::after, .pdp-main.sold .pdp-media::after { content: "Esgotado"; position: absolute; left: -10%; right: -10%; top: 46%; z-index: 4; transform: rotate(-12deg); padding: 14px 0; text-align: center; pointer-events: none;
+  background: rgba(8, 8, 8, .88); border-top: 2px solid #D6B47E; border-bottom: 2px solid #D6B47E; color: #F5F5F5;
+  font: 800 clamp(16px, 2vw, 22px)/1 "Montserrat", sans-serif; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; box-shadow: 0 14px 40px rgba(0, 0, 0, .6); }
+.pdp-main.sold .pdp-media img { filter: grayscale(1) brightness(.7); }

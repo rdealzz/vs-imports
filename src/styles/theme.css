@@ -181,3 +181,6 @@ html[data-theme="light"] .plp-cats { background: rgba(255, 255, 255, .96); }
 html[data-theme="light"] .plp-cats a[aria-current="page"] { color: #8A672F; }
 html[data-theme="light"] .plp-sort select { background: #FFFFFF; border-color: rgba(138, 103, 47, .3); }
 html[data-theme="light"] .plp-head .crumb a:hover, html[data-theme="light"] .plp-empty a { color: #8A672F; }
+html[data-theme="light"] .perks { background: #FFFFFF; border-top-color: rgba(138, 103, 47, .14); }
+html[data-theme="light"] .pk-ico { background: var(--gold-grad); color: #12110E; border: 0; }
+html[data-theme="light"] .plp-divider a { color: #8A672F; }
