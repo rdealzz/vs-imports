@@ -202,6 +202,13 @@
             <button data-v="credito" aria-pressed="false">Crédito</button>
             <button data-v="debito" aria-pressed="false">Débito</button>
             <button data-v="dinheiro" aria-pressed="false">Dinheiro</button>
+            <button data-v="misto" aria-pressed="false" title="Pagar com duas ou mais formas (ex.: parte no Pix e parte em dinheiro)">Dividir</button>
+          </div>
+          <div class="split" id="pdv-split" hidden>
+            <p class="muted small">Quanto o cliente paga em cada forma. Deixe a última em branco para ela ficar com o resto.</p>
+            <ul class="split-rows" id="split-rows"></ul>
+            <div class="split-acts"><button class="pill sm" type="button" id="split-add">+ Outra forma</button><button class="pill sm" type="button" id="split-half">Metade em cada</button></div>
+            <p class="split-sum" id="split-sum"></p>
           </div>
           <div class="card-fee" id="pdv-card" hidden>
             <label class="lbl">Parcelas</label>
@@ -227,7 +234,7 @@
             <label class="fld">Telefone<input id="pdv-phone" type="tel" inputmode="tel" placeholder="Opcional" maxlength="30"></label>
           </div>
           <div class="row2">
-            <label class="fld">Desconto %<input id="pdv-disc" type="number" inputmode="decimal" min="0" max="30" step="1" value="0"></label>
+            <label class="fld">Desconto %<input id="pdv-disc" type="number" inputmode="decimal" min="0" max="100" step="1" value="0"></label>
             <label class="fld">Cupom<input id="pdv-cupom" placeholder="Ex.: PRIMEIRACOMPRA" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           </div>
           <div class="row2">

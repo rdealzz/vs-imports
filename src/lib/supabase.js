@@ -15,6 +15,8 @@ const MSG = {
   variante_inexistente: 'Essa cor ou tamanho não está mais disponível.',
   produto_indisponivel: 'Uma das peças não está mais à venda.',
   desconto_acima_do_limite: 'Desconto acima do permitido.',
+  pagamento_dividido_total: 'Os valores das formas de pagamento não fecham o total da venda. Confira os valores (o preço de alguma peça pode ter mudado).',
+  pagamento_invalido: 'Forma de pagamento inválida.',
   acesso_negado: 'Você não tem permissão para isso.',
   conta_existente: 'Já existe uma conta com esse e-mail ou WhatsApp. Entre ou recupere a senha.',
   email_ja_cadastrado: 'Já existe uma conta com esse e-mail. Entre ou recupere a senha.',

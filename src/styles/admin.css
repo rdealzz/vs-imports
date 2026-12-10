@@ -410,6 +410,21 @@ img.th { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius
 .cash { margin-top: 10px; padding: 12px; border-radius: 12px; background: #F2EEE6; }
 .cash-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
 .change { margin: 6px 0 0; font-size: 16px; } .change b { font-size: 20px; }
+/* pagamento dividido: uma linha por forma de pagamento */
+.split { margin-top: 10px; padding: 12px; border-radius: 12px; background: #F2EEE6; }
+.split > p { margin: 0 0 8px; }
+.split-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.split-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.split-rows select, .split-rows input[type="number"] { width: 100%; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 16px; }
+.split-rows .round[disabled] { visibility: hidden; }
+.split-card { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; }
+.split-card select { width: auto !important; }
+.split-card label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.split-card input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1E6B47; }
+.split-info { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.split-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.split-sum { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.split-sum .ok { color: #1E6B47; }
 /* crédito: parcelas e taxa da maquininha */
 .card-fee { margin-top: 10px; padding: 12px; border-radius: 12px; background: #F2EEE6; }
 .fee-box { margin-top: 10px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; font-size: 14px; }

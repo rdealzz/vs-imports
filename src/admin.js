@@ -17,7 +17,7 @@ const br = (d) => new Date(d + (String(d).length === 10 ? 'T12:00' : '')).toLoca
 const hex = (c) => '#' + Number(c).toString(16).padStart(6, '0');
 const CH = { site: 'Site', loja: 'Loja', instagram: 'Instagram', whatsapp: 'WhatsApp' };
 const ROLE = { cliente: 'Cliente', vendedor: 'Vendedor', dono: 'Dono (administrador)', dev: 'Desenvolvedor' };
-const PAY = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro' };
+const PAY = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro', misto: 'Pagamento dividido' };
 const ROUPA = ['P', 'M', 'G', 'GG', 'XG'], NUM = ['38', '40', '42', '44', '46'], PE = ['37', '38', '39', '40', '41', '42', '43', '44'];
 const PRESETS = { camisetas: ROUPA, polos: ROUPA, inverno: ROUPA, jaquetas: ROUPA, conjuntos: ROUPA, bermudas: NUM, calcas: NUM, calcados: PE, tenis: PE, bones: ['Único'], acessorios: ['Único'] };
 
@@ -382,7 +382,7 @@ function vStock(p, color, size) {
 // cupons ativos (a equipe pode ler): só para mostrar o desconto; quem confere o uso por cliente é o banco
 let pdvCoupons = [];
 async function loadPdvCoupons() { const { data } = await supabase.from('coupons').select('code, percent').eq('active', true); pdvCoupons = data || []; renderCart(); }
-async function loadPdv() { loadPdvCoupons(); renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); $('#pdv-disc').max = auth.isOwner ? 30 : 10; }
+async function loadPdv() { loadPdvCoupons(); renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); $('#pdv-disc').max = auth.isOwner ? 100 : 10; }
 function renderPdvGrid() {
   const q = $('#pdv-q').value.trim().toLowerCase();
   const list = catalog.filter((p) => p.active && (!q || p.name.toLowerCase().includes(q) || p.id.includes(q)));
@@ -498,7 +498,7 @@ function renderCart() {
       <span class="qty"><button type="button" data-cq="${k}" data-d="-1">−</button><b>${i.qty}</b><button type="button" data-cq="${k}" data-d="1">+</button></span>
       <span>${brl(i.price * i.qty)}</span></div>`).join('')}</li>`).join('') : '<li class="muted">Toque numa peça para escolher cor e tamanho.</li>';
   const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const pct = Math.max(0, Math.min(+$('#pdv-disc').value || 0, auth.isOwner ? 30 : 10));
+  const pct = Math.max(0, Math.min(+$('#pdv-disc').value || 0, auth.isOwner ? 100 : 10));
   const code = $('#pdv-cupom').value.trim().toUpperCase();
   const cp = code ? pdvCoupons.find((c) => c.code === code) : null;
   const manual = Math.round(sub * pct) / 100, byCoupon = cp ? Math.round(sub * +cp.percent) / 100 : 0;
@@ -514,15 +514,14 @@ function renderCart() {
 }
 // botão "Venda realizada": mostra a forma de pagamento e o total; dinheiro calcula o troco
 let saleTotal = 0;
-const PAY_LABEL = { pix: 'Pix', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro' };
+const PAY_LABEL = { pix: 'Pix', credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro', misto: 'Pagamento dividido' };
 // taxas padrão da InfinitePay (até R$ 20 mil/mês, recebimento em 1 dia útil), iguais a public.card_fee_pct.
 // Padrão: até 3x a loja assume a taxa (sem juros para o cliente); a partir de 4x o cliente paga o juro.
 // A chave "Eu assumo a taxa" muda isso em qualquer parcela.
 const CARD_FEE = { 1: 3.15, 2: 5.39, 3: 6.12, 4: 6.85, 5: 7.57, 6: 8.28, 7: 8.99, 8: 9.69, 9: 10.38, 10: 11.06, 11: 11.74, 12: 12.40 };
 const ABSORB_MAX = 3;
-function cardFee(total = saleTotal) {
-  const n = +segVal('pdv-inst') || 1, pct = CARD_FEE[n];
-  const store = $('#pdv-absorb').checked;
+function cardFee(total = saleTotal, n = +segVal('pdv-inst') || 1, store = $('#pdv-absorb').checked) {
+  const pct = CARD_FEE[n];
   // cliente assume: cobra total / (1 − taxa), arredondado para cima no centavo (mesma conta do servidor)
   const charge = store ? total : Math.ceil(Math.round(total / (1 - pct / 100) * 1e6) / 1e4) / 100;
   const fee = Math.round(charge * pct) / 100;
@@ -531,6 +530,18 @@ function cardFee(total = saleTotal) {
 function updateSaleButton() {
   const pay = segVal('pdv-pay'), n = cart.reduce((t, i) => t + i.qty, 0);
   const credit = pay === 'credito', cf = credit ? cardFee() : null;
+  $('#pdv-split').hidden = pay !== 'misto';
+  if (pay === 'misto') {
+    $('#pdv-card').hidden = true; $('#pdv-cash').hidden = true;
+    const sp = splitParts();
+    renderSplitInfo(sp);
+    $('#pdv-go-sub').textContent = !cart.length ? 'Escolha as peças ou passe o leitor'
+      : sp.ok ? `${sp.parts.map((x) => `${PAY[x.method]}${x.method === 'credito' ? ` ${x.installments}x` : ''} ${brl(x.amount)}`).join(' + ')} · ${n} peça${n > 1 ? 's' : ''}`
+      : 'Ajuste os valores para fechar o total';
+    $('#pdv-go').disabled = !cart.length || !sp.ok;
+    return;
+  }
+  $('#pdv-go').disabled = !cart.length;
   $('#pdv-go-sub').textContent = cart.length ? `${PAY_LABEL[pay]}${credit ? ` ${cf.n}x` : ''} · ${n} peça${n > 1 ? 's' : ''} · ${brl(credit ? cf.charge : saleTotal)}` : 'Escolha as peças ou passe o leitor';
   $('#pdv-card').hidden = !credit;
   if (credit) {
@@ -555,7 +566,78 @@ function updateSaleButton() {
     $('#pdv-change').innerHTML = rec ? (rec >= t ? `Troco: <b>${brl(rec - t)}</b>` : `<span class="neg">Faltam ${brl(t - rec)}</span>`) : '';
   }
 }
-$('#pdv-pay').addEventListener('click', () => setTimeout(updateSaleButton, 0));
+// pagamento dividido: até 4 formas; cada uma com seu valor. A última em branco fica com o resto.
+const SPLIT_MAX = 4;
+const newSplit = () => [{ method: 'pix', amount: '', n: 1, store: true }, { method: 'dinheiro', amount: '', n: 1, store: true }];
+let split = newSplit();
+const cents = (v) => Math.round(+v * 100);
+// calcula o valor de cada parte em centavos (sem erro de arredondamento) e se as partes fecham o total
+function splitParts() {
+  const tot = cents(saleTotal), vals = split.map((x) => (String(x.amount).trim() === '' ? null : cents(x.amount)));
+  const empties = vals.filter((v) => v == null).length, filled = vals.reduce((t, v) => t + (v || 0), 0);
+  const rest = tot - filled;
+  // só a última linha vazia pega o resto; outras vazias contam como zero
+  const lastEmpty = empties ? vals.lastIndexOf(null) : -1;
+  const amt = vals.map((v, i) => (v != null ? v : i === lastEmpty ? Math.max(rest, 0) : 0));
+  const sum = amt.reduce((t, v) => t + v, 0);
+  const parts = split.map((x, i) => ({ method: x.method, amount: amt[i] / 100, installments: x.method === 'credito' ? x.n : null, fee_payer: x.method === 'credito' ? (x.store ? 'loja' : 'cliente') : null, auto: i === lastEmpty }));
+  const ok = tot > 0 && sum === tot && amt.every((v) => v > 0);
+  return { parts, ok, diff: (tot - sum) / 100, rest: rest / 100, lastEmpty, zero: amt.some((v) => v <= 0) };
+}
+function renderSplit() {
+  const opt = (m) => Object.entries(PAY).filter(([k]) => k !== 'misto').map(([k, v]) => `<option value="${k}"${k === m ? ' selected' : ''}>${v}</option>`).join('');
+  $('#split-rows').innerHTML = split.map((x, i) => `<li data-si="${i}">
+      <select data-sm aria-label="Forma de pagamento">${opt(x.method)}</select>
+      <input data-sa type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(String(x.amount))}" aria-label="Valor">
+      <button class="round" type="button" data-sx aria-label="Tirar esta forma"${split.length <= 2 ? ' disabled' : ''}>×</button>
+      ${x.method === 'credito' ? `<div class="split-card"><select data-sn aria-label="Parcelas">${Object.keys(CARD_FEE).map((k) => `<option value="${k}"${+k === x.n ? ' selected' : ''}>${k}x</option>`).join('')}</select>
+        <label><input type="checkbox" data-ss${x.store ? ' checked' : ''}> Eu assumo a taxa</label></div>` : ''}
+      <p class="split-info" data-sinfo></p></li>`).join('');
+  $('#split-add').hidden = split.length >= SPLIT_MAX;
+  updateSaleButton();
+}
+// atualiza só os textos (sem redesenhar os campos, para não perder o cursor)
+function renderSplitInfo(sp) {
+  $$('#split-rows li').forEach((li) => {
+    const i = +li.dataset.si, x = split[i], p = sp.parts[i], inp = $('[data-sa]', li), info = $('[data-sinfo]', li);
+    inp.placeholder = i === sp.lastEmpty ? `Resto: ${brl(Math.max(sp.rest, 0))}` : 'R$';
+    if (x.method === 'credito' && p.amount > 0) {
+      const cf = cardFee(p.amount, x.n, x.store);
+      info.innerHTML = `Cobrar <b>${brl(cf.charge)}</b> na maquininha${cf.n > 1 ? ` (${cf.n}x de ${brl(cf.parcel)})` : ''} · taxa ${brl(cf.fee)} · você recebe <b>${brl(cf.net)}</b>`;
+    } else info.innerHTML = p.auto && p.amount > 0 ? `Fica com o resto: <b>${brl(p.amount)}</b>` : '';
+  });
+  $('#split-sum').innerHTML = !cart.length ? '' : sp.ok ? `<span class="ok">✓ Fecha o total de ${brl(saleTotal)}</span>`
+    : sp.diff > 0 ? `<span class="neg">Faltam ${brl(sp.diff)} para fechar ${brl(saleTotal)}</span>`
+    : sp.diff < 0 ? `<span class="neg">Passou ${brl(-sp.diff)} do total de ${brl(saleTotal)}</span>`
+    : '<span class="neg">Toda forma precisa ter um valor.</span>';
+}
+$('#split-rows').addEventListener('input', (e) => {
+  const li = e.target.closest('[data-si]'); if (!li) return; const x = split[+li.dataset.si];
+  if (e.target.matches('[data-sa]')) { x.amount = e.target.value; updateSaleButton(); }
+});
+$('#split-rows').addEventListener('change', (e) => {
+  const li = e.target.closest('[data-si]'); if (!li) return; const x = split[+li.dataset.si];
+  if (e.target.matches('[data-sm]')) { x.method = e.target.value; renderSplit(); }
+  else if (e.target.matches('[data-sn]')) { x.n = +e.target.value; x.store = x.n <= ABSORB_MAX; renderSplit(); }
+  else if (e.target.matches('[data-ss]')) { x.store = e.target.checked; updateSaleButton(); }
+});
+$('#split-rows').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sx]'); if (!b || split.length <= 2) return;
+  split.splice(+b.closest('[data-si]').dataset.si, 1); renderSplit();
+});
+$('#split-add').addEventListener('click', () => {
+  if (split.length >= SPLIT_MAX) return;
+  const used = new Set(split.map((x) => x.method));
+  split.push({ method: ['pix', 'dinheiro', 'debito', 'credito'].find((m) => !used.has(m)) || 'credito', amount: '', n: 1, store: true });
+  renderSplit(); $$('#split-rows [data-sa]').at(-1)?.focus();
+});
+// divide o total igual entre as formas (o centavo que sobra vai para a primeira)
+$('#split-half').addEventListener('click', () => {
+  const tot = cents(saleTotal), k = split.length, each = Math.floor(tot / k);
+  split.forEach((x, i) => (x.amount = ((each + (i === 0 ? tot - each * k : 0)) / 100).toFixed(2)));
+  renderSplit();
+});
+$('#pdv-pay').addEventListener('click', () => setTimeout(() => (segVal('pdv-pay') === 'misto' ? renderSplit() : updateSaleButton()), 0));
 $('#pdv-inst').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) $('#pdv-absorb').checked = +b.dataset.v <= ABSORB_MAX; setTimeout(updateSaleButton, 0); });
 $('#pdv-absorb').addEventListener('change', updateSaleButton);
 $('#pdv-received').addEventListener('input', updateSaleButton);
@@ -575,17 +657,20 @@ $('#pdv-go').addEventListener('click', async () => {
   const btn = $('#pdv-go');
   const pay = segVal('pdv-pay'), rec = +$('#pdv-received').value || 0;
   if (pay === 'dinheiro' && rec && rec < saleTotal) { toast('O valor recebido é menor que o total.', true); $('#pdv-received').focus(); return; }
+  const sp = pay === 'misto' ? splitParts() : null;
+  if (sp && !sp.ok) { toast('Os valores das formas de pagamento precisam fechar o total.', true); return; }
+  const spParts = sp ? sp.parts.map(({ method, amount, installments, fee_payer }) => ({ method, amount, installments, fee_payer })) : null;
   btn.disabled = true; $('#pdv-msg').textContent = 'Registrando…';
   const soldList = cart.map((i) => `${i.qty}x ${i.name}${i.color || i.size ? ` (${[i.color, i.size].filter(Boolean).join(' · ')})` : ''}`);
   try {
     const o = await rpc('register_store_sale', {
       items: cart.map((i) => ({ id: i.id, qty: i.qty, color: i.color, size: i.size })),
-      p_payment: segVal('pdv-pay'), p_channel: segVal('pdv-channel'),
+      p_payment: pay, p_channel: segVal('pdv-channel'), p_payments: spParts,
       p_customer_name: $('#pdv-name').value.trim() || null, p_customer_phone: $('#pdv-phone').value.trim() || null,
       p_discount_percent: +$('#pdv-disc').value || 0, p_delivery: $('#pdv-del').value,
       p_coupon: $('#pdv-cupom').value.trim() || null,
-      p_installments: segVal('pdv-pay') === 'credito' ? +segVal('pdv-inst') : null,
-      p_fee_payer: segVal('pdv-pay') === 'credito' && cardFee().store ? 'loja' : 'cliente',
+      p_installments: pay === 'credito' ? +segVal('pdv-inst') : null,
+      p_fee_payer: pay === 'credito' && cardFee().store ? 'loja' : 'cliente',
     });
     toast(`Venda #${o.number} registrada: ${brl(+o.total)}`);
     const sold = cart.map((i) => ({ product_id: i.id, name: i.name, color: i.color, size: i.size, qty: i.qty, unit_price: i.price }));
@@ -595,7 +680,12 @@ $('#pdv-go').addEventListener('click', async () => {
     // confirmação grande: venda registrada, troco e estoque baixado
     const cf = pay === 'credito' ? { n: +o.installments || 1, charge: +(o.card_charged ?? o.total) } : null;
     $('#sold-info').innerHTML = `Venda <b>#${o.number}</b> · ${PAY_LABEL[pay]}${cf ? ` ${cf.n}x` : ''} · <b>${brl(cf ? cf.charge : +o.total)}</b><br><small>${soldList.map(esc).join('<br>')}</small>`;
-    $('#sold-change').innerHTML = pay === 'dinheiro' && rec ? `Troco: <b>${brl(rec - +o.total)}</b>`
+    $('#sold-change').innerHTML = spParts ? spParts.map((x) => {
+      if (x.method !== 'credito') return `${PAY[x.method]}: <b>${brl(x.amount)}</b>`;
+      const c = cardFee(x.amount, x.installments, x.fee_payer === 'loja');
+      return `Crédito: cobrar <b>${brl(c.charge)}</b>${c.n > 1 ? ` (${c.n}x de ${brl(c.parcel)})` : ''}`;
+    }).join('<br>')
+      : pay === 'dinheiro' && rec ? `Troco: <b>${brl(rec - +o.total)}</b>`
       : cf ? `Cobrar <b>${brl(cf.charge)}</b>${cf.n > 1 ? ` (${cf.n}x de ${brl(cf.charge / cf.n)})` : ''} · ${o.fee_payer === 'cliente' ? 'juros pagos pelo cliente' : 'taxa por sua conta'} · você recebe <b>${brl(+o.total - +o.card_fee)}</b>` : '';
     $('#sold-stock').textContent = 'Estoque atualizado e venda lançada no caixa e no relatório do mês.';
     $('#sold-acts').innerHTML = $('#pdv-msg .pdf-act')?.outerHTML || '';
@@ -603,12 +693,15 @@ $('#pdv-go').addEventListener('click', async () => {
     $('#pdv-received').value = '';
     $$('#pdv-inst button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === '1'))); $('#pdv-absorb').checked = true;
     cart = []; $('#pdv-name').value = ''; $('#pdv-phone').value = ''; $('#pdv-disc').value = 0; $('#pdv-cupom').value = '';
+    if (spParts) { split = newSplit(); renderSplit(); }
     await reloadCatalog(); renderPdvGrid(); renderCart();
   } catch (err) { $('#pdv-msg').textContent = friendly(err); toast(friendly(err), true); await reloadCatalog(); renderPdvGrid(); }
-  finally { btn.disabled = !cart.length; }
+  finally { btn.disabled = !cart.length; updateSaleButton(); }
 });
 
 /* ============================================================ pedidos */
+// venda dividida: "Pix R$ 280,00 + Dinheiro R$ 280,74"
+const payParts = (ps) => [...ps].map((x) => `${PAY[x.method]}${x.method === 'credito' && x.installments ? ` ${x.installments}x` : ''} ${brl(+x.amount)}`).join(' + ');
 // PDF do pedido (ficha para separar) e envio pelo WhatsApp
 const orderCache = new Map();
 async function pdfOf(id) {
@@ -654,7 +747,7 @@ async function ordersTotals() {
   $('#o-n-loja').textContent = sum((o) => o.channel !== 'site');
 }
 async function loadOrders() {
-  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, pix_discount, pix_paid, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, asaas_net, card_fee, installments, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price)').order('created_at', { ascending: false }).limit(150);
+  let q = supabase.from('orders').select('id, number, created_at, channel, payment, status, subtotal, discount, total, coupon_code, pix_discount, pix_paid, customer_name, customer_phone, delivery, notes, shipping_address, shipping, customer_document, shipping_service_name, shipping_days, superfrete_id, tracking_code, label_url, shipping_status, asaas_status, asaas_payment_id, asaas_net, card_fee, installments, mp_status, paid_at, user_id, order_items(product_id, name, color, size, qty, unit_price), order_payments(method, amount, installments)').order('created_at', { ascending: false }).limit(150);
   if ($('#o-status').value) q = q.eq('status', $('#o-status').value);
   if (oSrc === 'site') q = q.eq('channel', 'site');
   else if (oSrc === 'loja') q = $('#o-channel').value ? q.eq('channel', $('#o-channel').value) : q.neq('channel', 'site');
@@ -669,7 +762,7 @@ async function loadOrders() {
     const name = o.customer_name || who?.full_name || who?.email || 'Cliente no balcão';
     const phone = o.customer_phone || who?.phone || '';
     return `<li class="order"><div class="o-top"><b>#${o.number}</b><span class="chip-s">${CH[o.channel]}</span><span class="st st-${o.status}">${o.status}</span><span class="o-date">${new Date(o.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><b class="o-total">${brl(+o.total)}</b></div>
-      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code || o.pix_paid ? ' (' + esc([o.coupon_code, o.pix_paid ? `Pix ${brl(+o.pix_discount)}` : ''].filter(Boolean).join(' + ')) + ')' : ''}` : ''}${o.status === 'pendente' && +o.pix_discount && !o.pix_paid ? ` · no Pix: ${brl(+o.total - +o.pix_discount)}` : ''}</span></div>
+      <div class="o-mid"><span>${esc(name)}${phone ? ` · <a href="https://wa.me/55${esc(phone.replace(/\D/g, '').replace(/^55/, ''))}" target="_blank" rel="noopener">${esc(phone)}</a>` : ''}</span><span>${o.payment === 'misto' && o.order_payments?.length ? esc(payParts(o.order_payments)) : o.payment ? PAY[o.payment] : 'pagamento a combinar'}${o.asaas_status ? ` · <b class="mp-st as-${esc(o.asaas_status)}">Asaas: ${AS_ST[o.asaas_status] || esc(o.asaas_status)}</b>${o.asaas_net != null ? ` · ${o.installments > 1 ? o.installments + 'x · ' : ''}${+o.card_fee >= 0 ? `taxa Asaas ${brl(+o.card_fee)}` : `juros do parcelado +${brl(-o.card_fee)}`} · você recebe <b>${brl(+o.asaas_net)}</b>` : ''}` : o.mp_status ? ` · <b class="mp-st mp-${esc(o.mp_status)}">Mercado Pago: ${MP_ST[o.mp_status] || esc(o.mp_status)}</b>` : ''} · ${o.delivery === 'entrega' ? `entrega${+o.shipping ? ' (frete ' + brl(+o.shipping) + ')' : ' (frete grátis)'}` : 'retirada'}${+o.discount ? ` · desconto ${brl(+o.discount)}${o.coupon_code || o.pix_paid ? ' (' + esc([o.coupon_code, o.pix_paid ? `Pix ${brl(+o.pix_discount)}` : ''].filter(Boolean).join(' + ')) + ')' : ''}` : ''}${o.status === 'pendente' && +o.pix_discount && !o.pix_paid ? ` · no Pix: ${brl(+o.total - +o.pix_discount)}` : ''}</span></div>
       <ul class="o-items">${o.order_items.map((i) => `<li>${thumb(i.product_id)}<span><b>${i.qty}x</b> ${esc(i.name)}<small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span></li>`).join('')}</ul>
       ${shipHTML(o)}${o.notes ? `<p class="o-notes">${esc(o.notes)}</p>` : ''}
       ${o.status === 'cancelado' ? '' : `<div class="o-act"><select data-st="${o.id}" ${o.status === 'pendente' && o.channel === 'site' && !auth.isOwner ? 'disabled title="Só o dono muda o status de pedido do site sem pagamento"' : ''}>${['pendente', 'pago', 'separado', 'entregue'].filter((s) => s !== 'pendente' || o.status === 'pendente').map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="pill sm danger" data-cancel="${o.id}" data-n="${o.number}">Cancelar e devolver estoque</button></div>`}</li>`;
@@ -1072,7 +1165,7 @@ function reportHTML({ from, to, s, rows, top, closing }) {
     <div class="table-wrap"><table class="tbl small"><thead><tr><th>Peça</th><th>Qtd.</th><th>Vendido</th><th>Lucro</th></tr></thead><tbody>${top.map((t) => `<tr><td class="cell-th">${thumb(t.product_id)}${esc(t.name)}</td><td>${t.qty}</td><td>${brl(+t.revenue)}</td><td>${brl(+t.profit)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Sem vendas.</td></tr>'}</tbody></table></div>
     <h2>Todas as vendas (${rows.length})</h2>
     <div class="table-wrap"><table class="tbl small"><thead><tr><th>#</th><th>Data</th><th>Canal</th><th>Cliente</th><th>Itens</th><th>Pagto.</th><th>Desc.</th><th>Total</th><th>Taxa</th><th>Lucro</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr class="${r.status === 'cancelado' ? 'canc' : ''}"><td>${r.number}</td><td>${new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${CH[r.channel]}</td><td>${esc(r.customer)}</td><td>${esc(r.items || '')}${r.status === 'cancelado' ? ' <b>(cancelado)</b>' : ''}</td><td>${r.payment ? PAY[r.payment] + (r.installments ? ' ' + r.installments + 'x' : '') : '—'}</td><td>${+r.discount ? brl(+r.discount) : ''}</td><td>${brl(+r.total)}</td><td>${+r.card_fee ? brl(+r.card_fee) : ''}</td><td>${brl(+r.profit)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Nenhuma venda no período.</td></tr>'}
+    ${rows.map((r) => `<tr class="${r.status === 'cancelado' ? 'canc' : ''}"><td>${r.number}</td><td>${new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td><td>${CH[r.channel]}</td><td>${esc(r.customer)}</td><td>${esc(r.items || '')}${r.status === 'cancelado' ? ' <b>(cancelado)</b>' : ''}</td><td>${r.payment ? esc(PAY[r.payment] || r.payment) + (r.installments ? ' ' + r.installments + 'x' : '') : '—'}</td><td>${+r.discount ? brl(+r.discount) : ''}</td><td>${brl(+r.total)}</td><td>${+r.card_fee ? brl(+r.card_fee) : ''}</td><td>${brl(+r.profit)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Nenhuma venda no período.</td></tr>'}
     </tbody></table></div>`;
 }
 $('#rep-pdf').addEventListener('click', () => {
