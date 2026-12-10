@@ -60,7 +60,7 @@ auth.on(async (user, profile) => {
 });
 
 /* ============================================================ navegação */
-const VIEWS = { resumo: () => openPin('resumo'), vender: loadPdv, etiquetas: () => loadLabels(), pedidos: () => openPin('pedidos'), produtos: () => openPin('produtos'), compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: () => openPin('relatorio'), ajustes: loadSettings };
+const VIEWS = { resumo: () => openPin('resumo'), vender: loadPdv, etiquetas: () => loadLabels(), pedidos: () => openPin('pedidos'), produtos: () => openPin('produtos'), compras: () => loadCompras(), clientes: () => openPin('clientes'), despesas: () => openPin('despesas'), relatorio: () => openPin('relatorio'), ajustes: loadSettings };
 function go(v) {
   if (!VIEWS[v] || ($(`[data-go="${v}"]`)?.hasAttribute('data-owner') && !auth.isOwner)) v = 'resumo';
   const cur = location.hash.slice(1);
@@ -142,7 +142,7 @@ document.addEventListener('click', (e) => { if (bell.open && !e.target.closest('
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && bell.open) { toggleBell(false); $('#bell').focus(); } });
 
 /* =============================================================== resumo */
-// PIN: o faturamento (Resumo, Pedidos, Produtos e Relatório) só abre com o PIN do dono, conferido no banco.
+// PIN: o faturamento (Resumo, Pedidos, Produtos, Clientes, Despesas e Relatório) só abre com o PIN do dono, conferido no banco.
 // O banco também recusa os números sem o PIN (não dá para puxar pelo console).
 // Trava de novo ao sair dessas abas, ao recarregar a página e após 5 min sem uso.
 let rUnlocked = false, rIdle, pinView = 'resumo', pNext = null;
@@ -151,14 +151,16 @@ const PIN_ALWAYS = ['produtos'];
 const PIN_IDLE = 5 * 60 * 1000;
 const PIN_VIEWS = { resumo: { body: '#r-body', load: () => loadResumo(), title: 'Resumo protegido' },
   pedidos: { body: '#o-body', load: () => loadOrders(), title: 'Pedidos protegidos' },
-  produtos: { body: '#pr-body', load: async () => { await loadProducts(); const f = pNext; pNext = null; f?.(); }, title: 'Produtos protegidos' },
+  produtos: { body: '#pr-body', load: () => loadProducts(), title: 'Produtos protegidos' },
+  clientes: { body: '#c-body', load: () => loadClientes(), title: 'Clientes protegidos' },
+  despesas: { body: '#exp-body', load: () => loadExpenses(), title: 'Despesas protegidas' },
   relatorio: { body: '#rep-body', load: () => loadReport(), title: 'Relatório protegido' } };
 function lockResumo(server = true) {
   const was = rUnlocked;
   rUnlocked = false; clearTimeout(rIdle);
   Object.values(PIN_VIEWS).forEach((c) => ($(c.body).hidden = true)); $('#r-lock').hidden = false;
   // apaga os números da tela para não ficarem no HTML
-  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal', '#report', '#orders', '#p-table', '#p-inv'].forEach((s) => ($(s).innerHTML = ''));
+  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal', '#report', '#orders', '#p-table', '#p-inv', '#c-table', '#c-info', '#exp-list', '#exp-label'].forEach((s) => ($(s).innerHTML = ''));
   if (was && server) rpc('resumo_pin_lock').catch(() => {});
 }
 // o banco travou (PIN venceu): pede o PIN de novo
@@ -168,20 +170,24 @@ function finErr(e, v) {
 }
 function touchResumo() { if (!rUnlocked) return; clearTimeout(rIdle); rIdle = setTimeout(() => { lockResumo(); const v = location.hash.slice(1); if (PIN_VIEWS[v]) openPin(v); }, PIN_IDLE); }
 ['click', 'keydown', 'pointermove', 'scroll'].forEach((ev) => addEventListener(ev, touchResumo, { passive: true }));
+// abre a aba e, se veio de um atalho (ex.: nova peça, nova despesa), faz a ação depois de destravar
+async function pinLoad(cfg) { await cfg.load(); const f = pNext; pNext = null; f?.(); }
 // O PIN é definido só direto no banco (Supabase): o site não cria, não troca e não mostra o PIN.
 async function openPin(view) {
   pinView = view;
   const cfg = PIN_VIEWS[view], sec = $('#v-' + view);
   if ($('#r-lock').parentElement !== sec) sec.prepend($('#r-lock'));
   $('#pin-title').textContent = cfg.title;
-  if (rUnlocked) { $('#r-lock').hidden = true; $(cfg.body).hidden = false; touchResumo(); return cfg.load(); }
+  if (rUnlocked) { $('#r-lock').hidden = true; $(cfg.body).hidden = false; touchResumo(); return pinLoad(cfg); }
   lockResumo(false);
   const f = $('#pin-form'); f.reset();
   const st = await rpc('resumo_pin_status');
   // sem PIN definido no banco: a aba abre direto
-  if (st === 'sem_pin') { $('#r-lock').hidden = true; $(cfg.body).hidden = false; return cfg.load(); }
+  if (st === 'sem_pin') { $('#r-lock').hidden = true; $(cfg.body).hidden = false; return pinLoad(cfg); }
   $('#pin-msg').textContent = view === 'pedidos' ? 'Digite o PIN para ver os pedidos e os valores das vendas.'
     : view === 'produtos' ? 'Digite o PIN para ver as peças, os custos e o estoque.'
+    : view === 'clientes' ? 'Digite o PIN para ver os clientes e os contatos.'
+    : view === 'despesas' ? 'Digite o PIN para ver e lançar as despesas.'
     : 'Digite o PIN para ver o faturamento.';
   setTimeout(() => f.pin.focus(), 60);
 }
@@ -280,7 +286,7 @@ document.addEventListener('click', (e) => {
   if (k === 'vender') go('vender');
   else if (k === 'compra') go('compras');
   else if (k === 'peca') { pNext = () => openForm(null); go('produtos'); }
-  else if (k === 'despesa') { go('despesas'); setTimeout(() => $('#exp-form [name=amount]').focus(), 80); }
+  else if (k === 'despesa') { pNext = () => $('#exp-form [name=amount]').focus(); go('despesas'); }
   else if (k === 'pendentes') { $('#o-status').value = 'pendente'; go('pedidos'); }
   else if (k === 'ajustes' || k === 'produtos') go(k);
 });
