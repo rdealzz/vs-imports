@@ -36,7 +36,7 @@
 .related h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 4vw, 56px); margin: 0 0 24px; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 14px; }
 @media (max-width: 860px) {
-  .pdp-main { grid-template-columns: 1fr; padding-top: 70px; }
+  .pdp-main { grid-template-columns: minmax(0, 1fr); padding-top: 70px; }
   .pdp-media { position: relative; top: 0; height: 62svh; min-height: 380px; }
   .hint3d { display: none; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; }

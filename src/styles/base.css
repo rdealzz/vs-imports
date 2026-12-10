@@ -424,7 +424,7 @@ button { font: inherit; color: inherit; }
 .free-bar i { display: block; height: 100%; background: var(--gold-grad); border-radius: inherit; transition: width .5s var(--ease-out); }
 .free-bar.ok p { color: #2f6a27; }
 .free-bar.ok i { background: #2f6a27; }
-.ship-calc { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 8px; }
+.ship-calc { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ship-calc label { font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 .ship-calc > div { display: flex; gap: 8px; }
 .ship-calc input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 16px; background: #fff; letter-spacing: .06em; }
