@@ -61,10 +61,8 @@
           <span class="pin-ico" aria-hidden="true">🔒</span>
           <h1 id="pin-title">Resumo protegido</h1>
           <p class="muted" id="pin-msg">Digite o PIN para ver o faturamento.</p>
-          <input class="pin-in" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" required>
-          <input class="pin-in" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Repita o PIN" placeholder="Repita o PIN" hidden>
+          <input class="pin-in" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN" placeholder="PIN" required>
           <button class="pill solid lg" type="submit" id="pin-go">Abrir</button>
-          <button class="link" type="button" id="pin-forgot" hidden>Esqueci o PIN</button>
           <div class="quick pin-quick"><button type="button" data-quick="vender"><b>＋</b>Nova venda</button></div>
         </form>
       </div>
@@ -338,14 +336,6 @@
           <label class="fld">Meta de faturamento do mês (R$)<input name="goal" type="number" inputmode="decimal" min="0" step="100" placeholder="Ex.: 30000"></label>
           <p class="period-label" id="set-preview"></p>
           <button class="pill solid" type="submit">Salvar</button>
-        </form>
-        <form class="panel" id="pin-set-form" autocomplete="off">
-          <h2>PIN do Resumo</h2>
-          <p class="muted">As abas Resumo, Pedidos, Produtos e Relatório (faturamento, vendas, custos e valores) só abrem com este PIN. A aba Produtos pede o PIN toda vez que é aberta. Elas voltam a travar ao ir para outra aba, ao recarregar a página e depois de 5 minutos parada.</p>
-          <label class="fld" id="pin-cur-fld">PIN atual<input name="cur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
-          <label class="fld">Novo PIN (4 a 8 números)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
-          <label class="fld">Repita o novo PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
-          <button class="pill solid" type="submit">Salvar PIN</button>
         </form>
         <form class="panel" id="reels-form">
           <h2>Vídeos do Instagram (home)</h2>
