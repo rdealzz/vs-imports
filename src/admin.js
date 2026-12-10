@@ -499,7 +499,7 @@ function renderCart() {
   // cupom e desconto do vendedor não somam: vale o maior (igual ao banco)
   const useCoupon = cp && byCoupon >= manual, disc = useCoupon ? byCoupon : manual;
   const cpNote = !code ? '' : !cp ? '<p class="neg small">Cupom não encontrado ou inativo.</p>'
-    : !$('#pdv-phone').value.trim() ? '<p class="neg small">Para usar o cupom, preencha o telefone (WhatsApp) do cliente: ele vale 1 vez por cliente.</p>'
+    : !$('#pdv-phone').value.trim() ? '<p class="neg small">Para usar o cupom, preencha o telefone (WhatsApp) do cliente: ele vale só para quem nunca comprou na loja.</p>'
     : !useCoupon ? `<p class="muted small">O desconto de ${pct}% é maior que o do cupom (${+cp.percent}%): vale só o maior.</p>` : '';
   $('#pdv-totals').innerHTML = `<div><span>Subtotal</span><b>${brl(sub)}</b></div>${disc ? `<div><span>${useCoupon ? `Cupom ${esc(cp.code)} ${+cp.percent}%` : `Desconto ${pct}%`}</span><b>− ${brl(disc)}</b></div>` : ''}<div class="g"><span>Total</span><b>${brl(sub - disc)}</b></div>${cpNote}`;
   $('#pdv-go').disabled = !cart.length;

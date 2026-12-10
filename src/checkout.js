@@ -1,6 +1,6 @@
 // Página única de finalização: conta, entrega (endereço salvo), pagamento e
 // resumo. O pedido é criado no banco (place_order), que confere preço,
-// promoção, estoque, o cupom (PRIMEIRACOMPRA: 1 vez por cliente) e o desconto do Pix, e baixa o estoque na hora.
+// promoção, estoque, o cupom (PRIMEIRACOMPRA: só na primeira compra) e o desconto do Pix, e baixa o estoque na hora.
 import { STORE, brl, img } from './data/products.js';
 import { loadCatalog } from './data/catalog.js';
 import { supabase, hasSupabase, friendly } from './lib/supabase.js';

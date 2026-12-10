@@ -10,7 +10,7 @@ Checklist de 14 ataques comuns, conferido no código e no banco de produção (S
 | 4 | Mudar o preço | Protegido | `place_order` lê preço/promoção do banco. **Corrigido:** o frete cotado agora fica preso às peças (`items_key`) |
 | 5 | Comprar -1 item | Protegido | `_write_items` só aceita quantidade de 1 a 20 por item e até 30 itens |
 | 6 | Fingir o Pix pago | Protegido | Webhook e consulta perguntam ao Asaas e conferem o valor. **Corrigido:** vendedor não marca pedido do site como pago pela API |
-| 7 | Cupom 100 vezes | Protegido | Só o PRIMEIRACOMPRA (1 vez por cliente), com trava por conta e por WhatsApp; o banco confere no place_order e no balcão |
+| 7 | Cupom 100 vezes | Protegido | Só o PRIMEIRACOMPRA (só na primeira compra), com trava por conta e por WhatsApp; o banco confere no place_order e no balcão |
 | 8 | Premium sem pagar | Não se aplica | Não há plano ou assinatura |
 | 9 | Admin no cadastro | Protegido | O cliente só altera `full_name`/`marketing_opt_in`; o papel muda só por `set_role` (dono) |
 | 10 | Adivinhar o código | Atenção | Supabase Auth tem limite de tentativas. Falta subir a senha mínima e ligar a checagem de senha vazada (ver abaixo) |

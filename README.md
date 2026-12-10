@@ -26,7 +26,7 @@ Projeto `vs-imports` (região São Paulo). As chaves em `.env` são públicas po
 quem protege os dados são as regras do banco (RLS) e as funções em `supabase/migrations/`.
 
 Regras que rodam **no banco** (o navegador nunca decide preço, desconto ou estoque):
-- **Cupom PRIMEIRACOMPRA**: 5% nas peças, digitado no checkout (ou no Vender do painel). Vale 1 vez por cliente, por conta e por WhatsApp; pedido cancelado/expirado devolve o cupom. É o único cupom ativo.
+- **Cupom PRIMEIRACOMPRA**: 5% nas peças, digitado no checkout (ou no Vender do painel). Vale só na primeira compra: quem já tem pedido não cancelado (site ou balcão, pela conta ou pelo WhatsApp) não usa; pedido cancelado/expirado não conta. É o único cupom ativo.
 - **Desconto no Pix**: 5% (ajustável em Ajustes, 0 a 20%) sobre as peças já com o cupom; o frete não entra. O pedido guarda o preço do cartão em `total` e o desconto possível em `pix_discount`; quando é pago no Pix, o banco baixa o total sozinho (gatilho `orders_pix_desconto`).
 - **Estoque por variante (cor + tamanho)**: toda venda baixa na hora, com trava da linha, então duas vendas simultâneas não vendem a mesma peça. Sem estoque, a venda é recusada e a peça/variante aparece **Esgotado** no site. Cancelar devolve o estoque.
 - **Promoção**: preço normal + promocional (+ data de fim opcional); volta sozinho ao normal.
