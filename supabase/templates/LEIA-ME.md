@@ -62,9 +62,12 @@ Se o envio falhar, o pedido segue normal.
 - `LOJA_EMAIL_AVISO` (opcional): e-mail(s) da loja, separados por vírgula, que recebem "Nova venda no site".
 - `EMAIL_RESPONDER_PARA` (opcional): para onde vai a resposta se o cliente responder o e-mail.
 
-**Testar**: logado como dono, no console do navegador do painel:
-```js
-await (await import('./src/lib/supabase.js')).supabase.functions.invoke('email-pedido', { body: { teste: true } })
+**Testar** (Supabase → SQL Editor; troque pelo seu e-mail):
+```sql
+select net.http_post(
+  url := 'https://lmwosmsnpsguqymbuanv.supabase.co/functions/v1/email-pedido',
+  body := jsonb_build_object('teste', true, 'para', 'SEU_EMAIL'),
+  headers := jsonb_build_object('Content-Type', 'application/json', 'x-email-token', public.email_pedido_token()));
 ```
-Chegam no seu e-mail os 4 modelos e o aviso da loja, com "[Teste]" no assunto.
-Para reenviar um e-mail de um pedido: `{ order_id, tipo: 'pago' | 'enviado' | 'retirada' | 'entregue', reenviar: true }`.
+Chegam os 4 modelos e o aviso da loja, com "[Teste]" no assunto. A resposta fica em `net._http_response`.
+Para reenviar um e-mail de um pedido (dono logado, `supabase.functions.invoke('email-pedido', …)`): `{ order_id, tipo: 'pago' | 'enviado' | 'retirada' | 'entregue', reenviar: true }`.

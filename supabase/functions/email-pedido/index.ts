@@ -2,6 +2,7 @@
 // Quem chama:
 //  - o gatilho do banco (orders_email_aviso), quando o pedido do site muda de situação:
 //      header x-email-token + { order_id, tipos: ['pago' | 'enviado' | 'retirada' | 'entregue'] }
+//      ou { teste: true, para }   -> exemplo de cada e-mail para "para" (teste pelo SQL Editor, ver LEIA-ME)
 //  - o dono/dev, logado: { teste: true }                    -> manda um exemplo de cada e-mail para o próprio e-mail
 //                        { order_id, tipo, reenviar: true } -> manda de novo um e-mail de um pedido
 // Não confia no aviso: relê o pedido e só manda se a situação ainda bater. Cada e-mail sai uma vez por pedido
@@ -88,10 +89,15 @@ Deno.serve(async (req) => {
     if (!RESEND) { console.warn('email-pedido: configure RESEND_API_KEY nos Secrets'); return json({ error: 'resend_sem_chave' }, 200); }
 
     // exemplo de cada e-mail para o próprio dono (não grava nada)
-    if (!gatilho && body.teste) {
-      const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
-      const { data: who } = await admin.auth.getUser(jwt);
-      const to = who?.user?.email; if (!to) return json({ error: 'sem_email' }, 400);
+    if (body.teste) {
+      let to = '';
+      if (gatilho) to = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(body.para || '')) ? String(body.para) : '';
+      else {
+        const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+        const { data: who } = await admin.auth.getUser(jwt);
+        to = who?.user?.email || '';
+      }
+      if (!to) return json({ error: 'sem_email' }, 400);
       const ids: Record<string, string> = {};
       const teste = (e: Email): Email => ({ ...e, subject: '[Teste] ' + e.subject });
       for (const t of TIPOS) ids[t] = await enviar([to], teste(montar(t, t === 'retirada' ? { ...EXEMPLO, delivery: 'retirada' } : EXEMPLO, LOJA)), crypto.randomUUID(), t);
