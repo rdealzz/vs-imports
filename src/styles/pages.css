@@ -9,7 +9,7 @@
 .eyebrow-g { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-light); }
 .info-head h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 5vw, 58px); line-height: 1.04; letter-spacing: -.02em; color: var(--ink); padding-bottom: .06em; }
 .info-head h1 em { color: var(--gold-light); }
-.info-head h1.caps { font-family: "Montserrat", sans-serif; font-weight: 800; font-size: clamp(28px, 4.4vw, 46px); letter-spacing: .1em; text-transform: uppercase; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+.info-head h1.caps { font-family: "Montserrat Variable", "Montserrat", sans-serif; font-weight: 800; font-size: clamp(28px, 4.4vw, 46px); letter-spacing: .1em; text-transform: uppercase; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
 .info-head p { margin: 0; max-width: 52ch; color: var(--ink); font-size: 16px; }
 .info-head p a, .faq-list a { color: var(--gold-light); }
 .crown-rule { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(420px, 80%); margin: 0 auto; color: var(--gold); }
@@ -47,17 +47,17 @@
 
 /* rastreio */
 .track { display: grid; gap: 14px; justify-items: center; }
-.track input { width: 100%; min-height: 60px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(232, 207, 163, .45); background: #1B1B1B; color: var(--ink); font: 700 20px/1 "Montserrat", sans-serif; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+.track input { width: 100%; min-height: 60px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(232, 207, 163, .45); background: #1B1B1B; color: var(--ink); font: 700 20px/1 "Montserrat Variable", "Montserrat", sans-serif; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
 .track input::placeholder { color: var(--ink-3); letter-spacing: .06em; font-weight: 500; text-transform: none; }
 .track input:focus { outline: none; border-color: var(--gold-light); box-shadow: 0 0 0 4px rgba(214, 180, 126, .15); }
 .track-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.track-acts .ig-follow { min-height: 52px; padding: 0 24px; margin: 0; cursor: pointer; background: none; font-family: "Montserrat", sans-serif; }
+.track-acts .ig-follow { min-height: 52px; padding: 0 24px; margin: 0; cursor: pointer; background: none; font-family: "Montserrat Variable", "Montserrat", sans-serif; }
 .track-msg { min-height: 1.4em; margin: 0; color: var(--gold-light); font-size: 14px; }
 .track-more { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 36px; }
 .track-more > div { padding: 22px; border-radius: 16px; background: #1B1B1B; border: 1px solid var(--line); display: grid; gap: 8px; justify-items: start; }
 .track-more h2 { margin: 0; font-size: 17px; color: var(--ink); }
 .track-more p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
-.track-more .ig-follow { background: none; cursor: pointer; font-family: "Montserrat", sans-serif; }
+.track-more .ig-follow { background: none; cursor: pointer; font-family: "Montserrat Variable", "Montserrat", sans-serif; }
 
 @media (max-width: 640px) {
   .about-list li { grid-template-columns: 40px 1fr; gap: 14px; } .ico { width: 40px; height: 40px; } .ico svg { width: 28px; height: 28px; }

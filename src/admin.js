@@ -781,12 +781,12 @@ $('#p-bulk-del').addEventListener('click', async () => {
   btn.disabled = true;
   let del = 0, arq = 0; const fail = [];
   // fotos das peças, para limpar o armazenamento das que forem apagadas de vez
-  const { data: imgs } = await supabase.from('product_images').select('product_id, path').in('product_id', ids);
+  const { data: imgs } = await supabase.from('product_images').select('product_id, path, thumb_path').in('product_id', ids);
   for (const [k, id] of ids.entries()) {
     btn.textContent = `Excluindo ${k + 1} de ${ids.length}…`;
     try {
       const res = await rpc('delete_product', { p_id: id });
-      if (res === 'excluido') { del++; const paths = (imgs || []).filter((i) => i.product_id === id).map((i) => i.path); if (paths.length) await supabase.storage.from('produtos').remove(paths); }
+      if (res === 'excluido') { del++; const paths = (imgs || []).filter((i) => i.product_id === id).flatMap((i) => [i.path, i.thumb_path].filter(Boolean)); if (paths.length) await supabase.storage.from('produtos').remove(paths); }
       else arq++;
       pSel.delete(id);
     } catch (err) { fail.push(`${names[k]}: ${friendly(err)}`); }
@@ -859,8 +859,8 @@ async function openForm(id) {
     sizes: p ? [...p.sizes] : [...PRESETS.camisetas.slice(0, 4)], qty: new Map(), photos: [], removed: [] };
   if (p) p.variants.forEach((v) => form.qty.set(v.color + '|' + v.size, v.stock));
   if (p) {
-    const { data } = await supabase.from('product_images').select('path, position').eq('product_id', p.id).order('position');
-    form.photos = (data || []).map((i) => ({ path: i.path, url: photoUrl(i.path) }));
+    const { data } = await supabase.from('product_images').select('path, position, thumb_path').eq('product_id', p.id).order('position');
+    form.photos = (data || []).map((i) => ({ path: i.path, thumb_path: i.thumb_path, url: photoUrl(i.thumb_path || i.path) }));
   }
   pf.reset();
   $('#pf-title').textContent = p ? 'Editar peça' : 'Nova peça';
@@ -917,7 +917,7 @@ pf.addEventListener('click', (e) => {
   const mv = (k, d) => { const n = k + d; if (n < 0 || n >= form.photos.length) return; [form.photos[k], form.photos[n]] = [form.photos[n], form.photos[k]]; renderForm(); };
   if (t.dataset.pl != null) mv(+t.dataset.pl, -1);
   if (t.dataset.pr != null) mv(+t.dataset.pr, 1);
-  if (t.dataset.px != null) { const [f] = form.photos.splice(+t.dataset.px, 1); if (f.path) form.removed.push(f.path); renderForm(); }
+  if (t.dataset.px != null) { const [f] = form.photos.splice(+t.dataset.px, 1); if (f.path) form.removed.push(f.path); if (f.thumb_path) form.removed.push(f.thumb_path); renderForm(); }
 });
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
 // excluir peça: sem vendas apaga de vez; com vendas arquiva (sai do site e do painel, o histórico fica)
@@ -927,7 +927,7 @@ $('#pf-del').addEventListener('click', async () => {
   if (!confirm(`Excluir a peça "${name}"?\n\nEla sai do site e do painel. Se já teve vendas, o histórico das vendas continua no relatório.\n\nIsso não pode ser desfeito.`)) return;
   btn.disabled = true; msg.textContent = 'Excluindo…';
   try {
-    const paths = [...form.photos.filter((f) => f.path).map((f) => f.path), ...form.removed];
+    const paths = [...form.photos.flatMap((f) => [f.path, f.thumb_path].filter(Boolean)), ...form.removed];
     const res = await rpc('delete_product', { p_id: id });
     // apagada de vez: limpa as fotos do armazenamento (arquivada mantém, por segurança)
     if (res === 'excluido' && paths.length) await supabase.storage.from('produtos').remove(paths).catch(() => {});
@@ -938,22 +938,29 @@ $('#pf-del').addEventListener('click', async () => {
   finally { btn.disabled = false; }
 });
 
-// fotos do iPhone: reduz para 2000 px no lado maior e comprime (WebP, ou JPEG no Safari antigo)
+// fotos do iPhone: foto de 1600 px no lado maior + miniatura de 480 px de largura (cards, sacola, busca).
+// WebP quando o navegador gera; no Safari sai JPEG (com qualidade menor, para não pesar).
+async function encode(bmp, w, h, q) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, w, h);
+  let blob = await new Promise((r) => c.toBlob(r, 'image/webp', q));
+  if (!blob || blob.type !== 'image/webp') blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', q - 0.04));
+  return blob;
+}
 async function shrink(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
   if (!bmp) throw new Error('Não consegui abrir essa foto. No iPhone, use Ajustes → Câmera → Formatos → "Mais compatível", ou envie em JPG.');
-  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height);
-  let blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.86));
-  if (!blob || blob.type !== 'image/webp') blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88));
-  return blob;
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), t = Math.min(1, 480 / bmp.width);
+  const blob = await encode(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k), 0.84);
+  const thumb = await encode(bmp, Math.round(bmp.width * t), Math.round(bmp.height * t), 0.8);
+  bmp.close?.();
+  return { blob, thumb };
 }
 $('#pf-file').addEventListener('change', async (e) => {
   const files = [...e.target.files].slice(0, 5 - form.photos.length);
   $('#pf-msg').textContent = 'Preparando fotos…';
   for (const f of files) {
-    try { const blob = await shrink(f); form.photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    try { const { blob, thumb } = await shrink(f); form.photos.push({ blob, thumb, url: URL.createObjectURL(thumb) }); }
     catch (err) { toast(err.message, true); }
   }
   e.target.value = ''; $('#pf-msg').textContent = ''; renderForm();
@@ -985,17 +992,18 @@ pf.addEventListener('submit', async (e) => {
     } });
     // fotos: envia as novas, regrava a ordem e apaga as removidas
     msg.textContent = 'Enviando fotos…';
-    const paths = [];
+    const rows = [];
+    const send = async (path, blob) => { const { error } = await supabase.storage.from('produtos').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' }); if (error) throw error; };
     for (const [k, f] of form.photos.entries()) {
-      if (f.path) { paths.push(f.path); continue; }
-      const ext = f.blob.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `${id}/${Date.now()}-${k}.${ext}`;
-      const { error } = await supabase.storage.from('produtos').upload(path, f.blob, { contentType: f.blob.type, cacheControl: '31536000' });
-      if (error) throw error;
-      paths.push(path);
+      if (f.path) { rows.push({ path: f.path, thumb_path: f.thumb_path || null }); continue; }
+      const ext = (b) => b.type === 'image/webp' ? 'webp' : 'jpg';
+      const base = `${id}/${Date.now()}-${k}`;
+      await send(`${base}.${ext(f.blob)}`, f.blob);
+      await send(`${base}-sm.${ext(f.thumb)}`, f.thumb);
+      rows.push({ path: `${base}.${ext(f.blob)}`, thumb_path: `${base}-sm.${ext(f.thumb)}` });
     }
     await supabase.from('product_images').delete().eq('product_id', id);
-    if (paths.length) { const { error } = await supabase.from('product_images').insert(paths.map((path, position) => ({ product_id: id, path, position }))); if (error) throw error; }
+    if (rows.length) { const { error } = await supabase.from('product_images').insert(rows.map((r, position) => ({ product_id: id, ...r, position }))); if (error) throw error; }
     if (form.removed.length) await supabase.storage.from('produtos').remove(form.removed);
     $('#sheet').hidden = true; toast('Peça salva');
     await reloadCatalog(); loadProducts();

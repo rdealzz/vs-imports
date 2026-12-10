@@ -51,7 +51,7 @@ function render() {
   items.forEach((i, k) => { if (!groups.has(i.id)) groups.set(i.id, []); groups.get(i.id).push([i, k]); });
   list.innerHTML = items.length ? [...groups].map(([id, rows]) => {
     const p = find(id); if (!p) return '';
-    const pic = p.photos?.[0] || img(p.id, rows[0][0].ci ? 'card-' + rows[0][0].ci : 'card');
+    const pic = p.thumbs?.[0] || p.photos?.[0] || img(p.id, rows[0][0].ci ? 'card-' + rows[0][0].ci : 'card');
     return `<li class="bag-group"><img src="${pic}" alt=""><div class="bag-g">
       <b>${esc(p.name)}</b><span class="bag-unit">${brl(p.finalPrice)} cada</span>
       ${rows.map(([i, k]) => `<div class="bag-row"><span>${esc(i.color || '')}${i.size ? ' · ' + esc(i.size) : ''}</span>

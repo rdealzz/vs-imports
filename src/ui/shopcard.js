@@ -4,11 +4,13 @@ import { discountPct, variantStock } from '../data/catalog.js';
 import { productUrl } from './card.js';
 
 export const FREE_SHIPPING = 399;
+// 2ª foto (troca ao passar o mouse): só em quem tem mouse; no celular seria download à toa
+const HOVER = typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function shopCardHTML(p) {
   const photo = p.thumbs?.[0] || p.photos?.[0] || img(p.id, 'card');
-  const photo2 = p.thumbs?.[1] || p.photos?.[1] || (p.photos?.length ? '' : (p.colors.length > 1 ? img(p.id, 'card-1') : ''));
+  const photo2 = !HOVER ? '' : p.thumbs?.[1] || p.photos?.[1] || (p.photos?.length ? '' : (p.colors.length > 1 ? img(p.id, 'card-1') : ''));
   const pct = discountPct(p);
   const color = p.colors[0]?.n || '';
   const sizes = p.sizes?.length ? p.sizes : ['Único'];

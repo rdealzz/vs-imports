@@ -96,7 +96,7 @@ function renderSummary() {
   const list = bag.items.filter((i) => find(i.id));
   $('#items').innerHTML = list.length ? list.map((i) => {
     const p = find(i.id);
-    const pic = p.photos?.[0] || img(p.id, i.ci ? 'card-' + i.ci : 'card');
+    const pic = p.thumbs?.[0] || p.photos?.[0] || img(p.id, i.ci ? 'card-' + i.ci : 'card');
     return `<li><span class="ph"><img src="${pic}" alt="" width="64" height="64"><i>${i.qty}</i></span>
       <span class="nm"><b>${esc(p.name)}</b><small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span>
       <span class="pr">${p.compareAt ? `<s>${brl(p.compareAt * i.qty)}</s>` : ''}${brl(p.finalPrice * i.qty)}</span></li>`;

@@ -74,7 +74,7 @@ function renderThumbs() {
   const thumbs = $('#thumbs');
   const pics = p.photos?.length ? p.photos : (p.hasLocalImages !== false ? [img(p.id, 'mood')] : []);
   thumbs.innerHTML = (real() ? '' : `<button type="button" data-v="3d" aria-pressed="true" aria-label="Modelo 3D"><img src="${img(p.id)}" alt=""><span class="tag3d">3D</span></button>`) +
-    pics.map((src, k) => `<button type="button" data-v="${k}" aria-pressed="false" aria-label="Foto ${k + 1}"><img src="${src}" alt=""></button>`).join('');
+    pics.map((src, k) => `<button type="button" data-v="${k}" aria-pressed="false" aria-label="Foto ${k + 1}"><img src="${(p.photos?.length && p.thumbs?.[k]) || src}" alt="" decoding="async"></button>`).join('');
   thumbs.dataset.pics = JSON.stringify(pics);
 }
 function updateBuy() {
@@ -111,7 +111,14 @@ function showView(v) {
   if (v !== '3d') {
     const src = JSON.parse(thumbs.dataset.pics || '[]')[+v];
     if (!ph) { ph = document.createElement('div'); ph.className = 'pdp-photo'; media.insertBefore(ph, $('.pdp-media-ui')); }
-    ph.innerHTML = `<img src="${src}" alt="${esc(p.name)}, foto ${+v + 1}" decoding="async">`;
+    // mostra na hora a miniatura (já em cache do catálogo) e troca pela foto grande quando ela chega
+    const low = (real() && p.thumbs?.[+v]) || src;
+    ph.innerHTML = `<img src="${low}" alt="${esc(p.name)}, foto ${+v + 1}" decoding="async" fetchpriority="high">`;
+    ph.dataset.v = v;
+    if (low !== src) {
+      const big = new Image(); big.src = src;
+      big.decode().then(() => { const el = ph.querySelector('img'); if (ph.dataset.v === String(v) && el) el.src = src; }).catch(() => {});
+    }
   } else ph?.remove();
 }
 $('#thumbs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); });

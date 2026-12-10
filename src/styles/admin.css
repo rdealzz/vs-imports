@@ -259,7 +259,7 @@ textarea { resize: vertical; }
 .goal-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .goal-top span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
 .goal-top b { display: block; font-family: var(--serif); font-weight: 500; font-size: 28px; }
-.goal-top b small { font-family: "Montserrat", sans-serif; font-size: 14px; color: var(--ink-2); }
+.goal-top b small { font-family: "Montserrat Variable", "Montserrat", sans-serif; font-size: 14px; color: var(--ink-2); }
 .goal-top strong { font-family: var(--serif); font-size: 34px; font-weight: 500; }
 .goal-bar { height: 10px; border-radius: 6px; background: var(--bg-2); margin: 10px 0 8px; overflow: hidden; }
 .goal-bar i { display: block; height: 100%; background: var(--gold-grad); border-radius: inherit; transition: width .6s var(--ease-out); }

@@ -1,3 +1,9 @@
+/* fontes servidas pelo próprio site (sem esperar o Google Fonts): só o pedaço latino é baixado */
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource-variable/montserrat/wght.css';
+@import '@fontsource-variable/montserrat/wght-italic.css';
+@import '@fontsource-variable/playfair-display/wght.css';
+@import '@fontsource-variable/playfair-display/wght-italic.css';
 /* Tokens da marca (do projeto da loja: preto fosco, off-white, luz 3000K, dourado) */
 :root {
   /* paleta da logo: preto, ouro escovado e prata */
@@ -36,7 +42,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
-  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif; font-size: 17px; line-height: 1.5;
+  font-family: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, sans-serif; font-size: 17px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 img, canvas, svg { display: block; max-width: 100%; }
@@ -61,7 +67,7 @@ button { font: inherit; color: inherit; }
 .pill.block { width: 100%; }
 .round { width: 42px; height: 42px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .9); cursor: pointer; font-size: 20px; display: grid; place-items: center; }
 .round.wide { width: auto; padding: 0 16px; font-size: 14px; }
-.chip { font: 500 14px/1 "Montserrat", sans-serif; padding: 10px 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .85); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.chip { font: 500 14px/1 "Montserrat Variable", "Montserrat", sans-serif; padding: 10px 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .85); border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* cabeçalho */
@@ -476,7 +482,8 @@ body { background: var(--bg); color: var(--ink); }
 
 /* ---------- cabeçalho: altura fixa, tema que acompanha a seção ---------- */
 .site-head { height: var(--head-h); gap: clamp(14px, 2vw, 28px); transition: background .35s, color .35s, border-color .35s, transform .4s var(--ease-out); border-bottom: 1px solid transparent; }
-.site-head.solid { background: rgba(244, 241, 234, .86); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-bottom-color: rgba(18, 17, 14, .08); }
+/* cabeçalho fixo sem desfoque de fundo: o blur custa caro em cada quadro da rolagem no celular */
+.site-head.solid { background: rgba(244, 241, 234, .96); border-bottom-color: rgba(18, 17, 14, .08); }
 .site-head.on-dark { color: var(--on-night); }
 .site-head.on-dark.solid { background: rgba(0, 0, 0, .78); border-bottom-color: rgba(232, 207, 163, .14); }
 .brand { gap: 12px; line-height: 1; }
@@ -576,7 +583,7 @@ body { background: var(--bg); color: var(--ink); }
   --brass: var(--gold); --brass-soft: var(--gold); --amber: var(--gold-light);
   --shadow-soft: 0 1px 1px rgba(0, 0, 0, .3), 0 18px 40px -20px rgba(0, 0, 0, .8);
   --serif: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
-  --sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Montserrat Variable", "Montserrat", ui-sans-serif, system-ui, sans-serif;
   color-scheme: dark;
 }
 body { font-family: var(--sans); background: var(--bg); color: var(--ink); }
@@ -658,11 +665,11 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
   --rose: #D6B47E;
 }
 body { background: var(--bg); color: var(--ink); }
-.site-head.solid { background: rgba(0, 0, 0, .9); }
+.site-head.solid { background: rgba(0, 0, 0, .95); }
 
 /* tipografia: títulos em Playfair Display (serifada elegante e fácil de ler) em champagne,
    destaque em itálico branco; Bebas Neue nas manchetes curtas e Montserrat no texto */
-:root { --script: "Playfair Display", "Bodoni Moda", Georgia, serif; }
+:root { --script: "Playfair Display Variable", "Playfair Display", "Bodoni Moda", Georgia, serif; }
 .display, .slide h2, .welcome h2, .story-copy h2, .shelf-t, .info-head h1, .info-head h1.caps, .pol-head h1, .pol-body h2,
 .bb-t, .bb-copy h2, .bb-mvv h3, .bb-slogan, .foot-vip h2, .brandline h2, .bag-panel h2, .auth-panel h2 {
   font-family: var(--script) !important; font-weight: 600 !important; font-style: normal !important;

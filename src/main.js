@@ -43,7 +43,9 @@ $('#ig-t').textContent = '@' + STORE.instagram;
     slides.forEach((s, n) => { s.classList.toggle('on', n === i); s.inert = n !== i; });
     $$('button', dots).forEach((b, n) => b.setAttribute('aria-selected', String(n === i)));
   };
-  const auto = () => { clearInterval(timer); if (!reduceMotion) timer = setInterval(() => go(i + 1), 6000); };
+  // só roda quando o banner está na tela e a aba está aberta: rolar a página não disputa quadro com o carrossel
+  let onScreen = true;
+  const auto = () => { clearInterval(timer); if (!reduceMotion && onScreen && !document.hidden) timer = setInterval(() => go(i + 1), 6000); };
   $$('[data-sl]').forEach((b) => b.addEventListener('click', () => { go(i + +b.dataset.sl); auto(); }));
   dots.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { go($$('button', dots).indexOf(b)); auto(); } });
   // deslizar no celular
@@ -52,8 +54,16 @@ $('#ig-t').textContent = '@' + STORE.instagram;
   wrap.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1)); x0 = null; auto(); });
   $('#slider').addEventListener('pointerenter', () => clearInterval(timer));
   $('#slider').addEventListener('pointerleave', auto);
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    $('#slider').classList.toggle('fora', !onScreen);
+    auto();
+  }).observe($('#slider'));
+  document.addEventListener('visibilitychange', auto);
   go(0); auto();
-  addEventListener('resize', () => go(i));
+  // no celular a barra de endereço some/volta ao rolar e dispara resize: só recalcula se a largura mudou
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; go(i); } });
   $('.cover-img')?.addEventListener('load', () => go(i));
 }
 

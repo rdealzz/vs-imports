@@ -14,7 +14,7 @@ export async function loadCatalog({ includeInactive = false, fresh = false } = {
   if (cache && !includeInactive && !fresh) return cache;
   try {
     // peças excluídas que tinham vendas ficam arquivadas: fora do site e do painel
-    let q = supabase.from('products').select('*, product_images(path, position), product_variants(color, size, stock)').is('archived_at', null).order('created_at');
+    let q = supabase.from('products').select('*, product_images(path, position, thumb_path), product_variants(color, size, stock)').is('archived_at', null).order('created_at');
     if (!includeInactive) q = q.eq('active', true);
     const [{ data, error }, { data: av }] = await Promise.all([q, supabase.from('product_availability').select('id, final_price, compare_at, available')]);
     if (error) throw error;
@@ -31,8 +31,8 @@ export async function loadCatalog({ includeInactive = false, fresh = false } = {
         print: r.print, featured: r.featured, stock: r.stock,
         available: a ? a.available : r.stock == null || r.stock > 0,
         photos: (r.product_images || []).sort((x, y) => x.position - y.position).map((i) => photoUrl(i.path)),
-        // versões leves (480 px) das 2 primeiras fotos, para cards e miniaturas
-        thumbs: (r.product_images || []).sort((x, y) => x.position - y.position).map((i) => photoUrl(/\/foto-[01]\.webp$/.test(i.path) ? i.path.replace('.webp', '-sm.webp') : i.path)),
+        // versões leves (480 px), para cards, sacola, busca e miniaturas da galeria
+        thumbs: (r.product_images || []).sort((x, y) => x.position - y.position).map((i) => photoUrl(i.thumb_path || (/\/foto-[01]\.webp$/.test(i.path) ? i.path.replace('.webp', '-sm.webp') : i.path))),
         variants: r.product_variants || [],
         hasLocalImages: !!l,
       };
