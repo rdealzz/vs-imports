@@ -29,13 +29,23 @@ async function loadProfile() {
 const EYE = `<button type="button" class="eye" data-eye aria-label="Mostrar senha" aria-pressed="false">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="o" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle class="o" cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="x" d="M3 3l18 18" stroke="currentColor" stroke-width="1.6"/></svg></button>`;
 
+// ícones dos campos (traço fino, herdam a cor do campo)
+const ICO = {
+  mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>',
+};
+const ic = (k) => `<i class="lf-ico" aria-hidden="true">${ICO[k]}</i>`;
+const B = import.meta.env.BASE_URL;
+
 const MODAL = `
 <div class="auth" id="auth" hidden>
   <div class="auth-panel lux" role="dialog" aria-modal="true" aria-labelledby="auth-t">
     <aside class="auth-art" aria-hidden="true">
-      <img class="auth-photo" src="${import.meta.env.BASE_URL}img/capa-loja.webp" alt="">
+      <div class="auth-photos"><img src="${B}img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="${B}img/banners/banner-bermudas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="${B}img/banners/banner-jaquetas.webp" alt="" loading="lazy" width="1080" height="1920"></div>
       <div class="auth-art-in">
-        <img src="${import.meta.env.BASE_URL}brand/vs-logo.svg" alt="" width="96" height="96">
+        <img src="${B}brand/vs-logo.svg" alt="" width="96" height="96">
         <p class="auth-quote">A loja que veste<br><em>os artistas.</em></p>
         <ul class="auth-perks">
           <li><b>5% off</b> na primeira compra</li>
@@ -56,15 +66,15 @@ const MODAL = `
       </div>
       <form class="auth-form" id="auth-form" novalidate>
         <div class="lf-row" data-only="criar">
-          <label class="lf"><input name="name" autocomplete="name" maxlength="120" placeholder=" "><span>Nome completo</span></label>
-          <label class="lf"><input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder=" "><span>WhatsApp com DDD</span></label>
+          <label class="lf">${ic('user')}<input name="name" autocomplete="name" maxlength="120" placeholder=" "><span>Nome completo</span></label>
+          <label class="lf">${ic('phone')}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder=" " aria-describedby="phone-hint"><span>WhatsApp</span></label>
         </div>
-        <label class="lf"><input name="email" type="email" autocomplete="email" required placeholder=" "><span>E-mail</span></label>
+        <label class="lf">${ic('mail')}<input name="email" type="email" autocomplete="email" required placeholder=" "><span>E-mail</span></label>
         <div class="lf-row pw-row">
-          <label class="lf pw" data-only="entrar criar"><input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder=" "><span>Senha</span>${EYE}</label>
-          <label class="lf pw" data-only="criar"><input name="password2" type="password" autocomplete="new-password" minlength="8" placeholder=" "><span>Confirmar senha</span>${EYE}</label>
+          <label class="lf pw" data-only="entrar criar">${ic('lock')}<input name="password" type="password" autocomplete="current-password" minlength="6" required placeholder=" "><span>Senha</span>${EYE}</label>
+          <label class="lf pw" data-only="criar">${ic('lock')}<input name="password2" type="password" autocomplete="new-password" minlength="8" placeholder=" "><span>Repetir senha</span>${EYE}</label>
         </div>
-        <p class="small" data-only="criar">Senha com pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
+        <p class="small" data-only="criar" id="phone-hint">WhatsApp com DDD. Senha com pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
         <div class="auth-row" data-only="entrar"><span></span><button class="link" type="button" data-tab="recuperar">Esqueci minha senha</button></div>
         <label class="check" data-only="criar"><input name="optin" type="checkbox" checked> Quero receber os lançamentos e ofertas</label>
         <p class="auth-msg" id="auth-msg" role="status" aria-live="polite"></p>

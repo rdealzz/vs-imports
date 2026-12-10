@@ -8,6 +8,8 @@ import { renderFooter } from './ui/footer.js';
 import { initHeader } from './ui/header.js';
 import { mountCalc } from './lib/shipping.js';
 import { esc } from './lib/esc.js';
+import { initTheme } from './ui/theme.js';
+initTheme();
 
 const $ = (s) => document.querySelector(s);
 const qs = new URLSearchParams(location.search);

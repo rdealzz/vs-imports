@@ -3,7 +3,7 @@
 import { supabase, hasSupabase } from './supabase.js';
 import { brl } from '../data/products.js';
 
-const FALLBACK_MIN = 349.9;
+const FALLBACK_MIN = 399;
 let minP = null;
 export function freeMin() {
   if (!minP) minP = hasSupabase ? supabase.rpc('shipping_free_min').then(({ data }) => +(data ?? FALLBACK_MIN)).catch(() => FALLBACK_MIN) : Promise.resolve(FALLBACK_MIN);

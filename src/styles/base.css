@@ -693,3 +693,87 @@ body { background: var(--bg); color: var(--ink); }
 .chip, .round { background: rgba(245, 245, 245, .06); }
 .pdp-media { background: radial-gradient(ellipse at 45% 38%, #2A2A2A 0%, #1B1B1B 50%, #0B0B0B 100%); }
 .foot { background: #000; }
+
+/* =====================================================================
+   LOGIN v3: campos em caixa (dá para ver onde digitar no escuro),
+   ícone, rótulo flutuante, foco dourado e abas em seletor.
+   Tudo por variáveis: o mesmo desenho serve no escuro, no claro e no painel.
+   ===================================================================== */
+.auth-panel.lux {
+  --a-bg: linear-gradient(180deg, #1A1A1A 0%, #121212 100%);
+  --f-bg: rgba(245, 245, 245, .05); --f-bg-h: rgba(245, 245, 245, .075); --f-bg-f: rgba(214, 180, 126, .07);
+  --f-line: rgba(245, 245, 245, .2); --f-line-h: rgba(245, 245, 245, .38); --f-ico: rgba(245, 245, 245, .55);
+  --f-label: rgba(245, 245, 245, .66); --seg-bg: rgba(0, 0, 0, .45); --seg-line: rgba(245, 245, 245, .12);
+  width: min(960px, 100%); background: var(--a-bg); color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(232, 207, 163, .22), 0 50px 120px -30px rgba(0, 0, 0, .85);
+}
+.adm .auth-panel.lux {
+  --a-bg: #FFFFFF; --f-bg: #F7F7F6; --f-bg-h: #F2F2F0; --f-bg-f: #FFFFFF;
+  --f-line: rgba(17, 17, 17, .18); --f-line-h: rgba(17, 17, 17, .34); --f-ico: rgba(17, 17, 17, .5);
+  --f-label: rgba(17, 17, 17, .6); --seg-bg: #F1F0EE; --seg-line: rgba(17, 17, 17, .08);
+}
+.auth:has(.lux) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* arte: fotos reais das peças em três faixas */
+.auth-photos { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.auth-photos img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; filter: saturate(.85); }
+.auth-art::after { background: linear-gradient(180deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .35) 30%, rgba(0, 0, 0, .9) 72%, #000 100%); }
+.auth-art { border-right: 1px solid rgba(232, 207, 163, .18); }
+.auth-art-in > img { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .6)); }
+.auth-art-in .auth-quote { color: #F5F5F5; }
+.auth-art .auth-perks { color: rgba(245, 245, 245, .8); }
+/* corpo */
+.lux .auth-body { padding: 34px 40px 22px; }
+.lux .auth-x { background: var(--f-bg); border-color: var(--f-line); color: var(--ink); transition: background .2s, border-color .2s, transform .3s var(--ease-out); }
+.lux .auth-x:hover { border-color: var(--gold); transform: rotate(90deg); }
+.lux .auth-sub { color: var(--ink-2); }
+/* abas: seletor com fundo deslizante */
+.lux .auth-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; margin: 4px 0 18px; border: 1px solid var(--seg-line); border-bottom: 1px solid var(--seg-line); border-radius: 999px; background: var(--seg-bg); }
+.lux .auth-tabs::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--gold-grad); box-shadow: 0 6px 18px -8px rgba(214, 180, 126, .7); transition: transform .35s var(--ease-out); }
+.lux .auth-tabs:has([data-tab="criar"][aria-selected="true"])::before { transform: translateX(100%); }
+.lux .auth-tabs button { position: relative; z-index: 1; padding: 11px 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--ink-2); border-radius: 999px; transition: color .25s; }
+.lux .auth-tabs button:hover { color: var(--ink); }
+.lux .auth-tabs button[aria-selected="true"] { color: #12110E; }
+.lux .auth-tabs button[aria-selected="true"]::after { display: none; }
+/* campos */
+.lux .auth-form { gap: 12px; }
+.lux .lf-row { gap: 12px; }
+.lux .auth-form label.lf { position: relative; display: block; padding: 0; }
+.lux .auth-form label.lf input { width: 100%; height: 58px; padding: 22px 44px 6px 48px; border: 1px solid var(--f-line); border-radius: 14px; background: var(--f-bg); color: var(--ink); font-size: 16px; box-shadow: none;
+  transition: border-color .2s, background .2s, box-shadow .2s; }
+.lux .auth-form label.lf:not(.pw) input { padding-right: 16px; }
+.lux .auth-form label.lf input:hover { border-color: var(--f-line-h); background: var(--f-bg-h); }
+.lux .auth-form label.lf input:focus { outline: 0; border-color: var(--gold); background: var(--f-bg-f); box-shadow: 0 0 0 4px rgba(214, 180, 126, .16); }
+.lux .auth-form label.lf input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px #20201E inset; caret-color: var(--ink); }
+.adm .lux .auth-form label.lf input:-webkit-autofill { box-shadow: 0 0 0 40px #FBF6EC inset; }
+.lux .auth-form label.lf span { position: absolute; left: 48px; right: 44px; top: 19px; font-size: 15px; line-height: 20px; color: var(--f-label); letter-spacing: 0; text-transform: none; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: top .2s var(--ease-out), font-size .2s, color .2s, letter-spacing .2s; }
+.lux .auth-form label.lf input:focus + span, .lux .auth-form label.lf input:not(:placeholder-shown) + span { top: 8px; font-size: 10.5px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.adm .lux .auth-form label.lf input:focus + span, .adm .lux .auth-form label.lf input:not(:placeholder-shown) + span { color: var(--gold-text); }
+.lf-ico { position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: var(--f-ico); pointer-events: none; transition: color .2s; }
+.lf-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lux .auth-form label.lf:focus-within .lf-ico { color: var(--gold); }
+.lux .auth-form label.lf .eye { right: 8px; top: 50%; bottom: auto; width: 36px; height: 36px; margin-top: -18px; border-radius: 10px; color: var(--f-ico); }
+.lux .auth-form label.lf .eye:hover { color: var(--ink); background: var(--f-bg-h); }
+.lux .auth-form .small { margin: -2px 2px 0; font-size: 12.5px; color: var(--ink-2); }
+.lux .auth-row .link { color: var(--ink-2); text-decoration-color: var(--gold); }
+.lux .auth-row .link:hover { color: var(--gold); }
+.lux .auth-form .check { margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
+.lux #auth-go { min-height: 54px; margin-top: 6px; border: 0; background: var(--gold-grad); color: #12110E; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 14px; box-shadow: 0 16px 34px -16px rgba(214, 180, 126, .8); }
+.lux #auth-go:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 20px 40px -16px rgba(214, 180, 126, .9); }
+.lux .auth-msg { color: var(--gold); }
+.lux .auth-safe { margin-top: auto; padding-top: 16px; }
+@media (max-width: 760px) {
+  .lux .auth-body { padding: 18px 20px calc(14px + env(safe-area-inset-bottom, 0)); }
+  .lux .auth-tabs { margin-bottom: 14px; }
+  .lux .auth-form label.lf { padding-top: 0; }
+  .lux .auth-form label.lf span { top: 19px; }
+  .lux .auth-form .lf-row { grid-template-columns: 1fr; }
+  .lux .pw-row { grid-template-columns: 1fr; }
+  .auth-art { border-right: 0; border-bottom: 1px solid rgba(232, 207, 163, .18); }
+}
+@media (max-width: 760px) and (max-height: 700px) { .lux .auth-form label.lf input { height: 52px; padding-top: 19px; } .lux .auth-form label.lf span { top: 16px; } .lux .auth-form label.lf input:focus + span, .lux .auth-form label.lf input:not(:placeholder-shown) + span { top: 6px; } }
+.lux .auth-msg:empty { display: none; }
+@media (max-width: 760px) { .lux .auth-x, html[data-theme="light"] .lux .auth-x { color: #F5F5F5; background: rgba(0, 0, 0, .4); border-color: rgba(255, 255, 255, .35); } }
+/* celular: o × fica sobre a faixa de fotos (antes era cortado pela rolagem do formulário) */
+@media (max-width: 760px) { .lux .auth-body { position: static; } .lux .auth-x { top: calc(14px + env(safe-area-inset-top, 0)) !important; right: 14px; z-index: 3; } }
+@media (max-width: 760px) and (max-height: 700px) { .lux .auth-x { top: 10px !important; } }

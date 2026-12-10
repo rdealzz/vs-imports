@@ -77,6 +77,9 @@ function renderHeroLive(list) {
   cols.forEach((c, k) => { const mine = pics.filter((_, i) => i % cols.length === k); c.innerHTML = [...mine, ...mine].map((p) => `<img src="${p.thumbs[0]}" alt="" loading="lazy" width="400" height="500">`).join(''); });
   // cards: Loja 3D e Grupo VIP
   $('#d2-pecas').textContent = list.length;
+  // fundo do card da loja 3D: mosaico com fotos reais das peças (nada de render)
+  const wall = real.slice(0, 12);
+  if (wall.length >= 8) { const w = $('#d2-wall'); w.style.setProperty('--cols', 4); w.innerHTML = wall.map((p) => `<img src="${p.thumbs[0]}" alt="" loading="lazy" width="400" height="500">`).join(''); }
   $('#d2-thumbs').innerHTML = pick(['camisetas', 'bermudas', 'calcados', 'bones', 'polos', 'acessorios'], 6).map((p) => `<img src="${p.thumbs[0]}" alt="" loading="lazy" width="80" height="100">`).join('');
   const promos = real.filter((p) => p.compareAt).slice(0, 3);
   const news = real.filter((p) => !p.compareAt).slice(0, 2);

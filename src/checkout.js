@@ -11,6 +11,8 @@ import { renderFooter } from './ui/footer.js';
 import { initHeader } from './ui/header.js';
 import { freeBarHTML } from './lib/shipping.js';
 import { orderPdf, pdfName, downloadBlob, uploadPdf, waOrderLink } from './lib/orderPdf.js';
+import { initTheme } from './ui/theme.js';
+initTheme();
 
 // Asaas (checkout transparente): liga sozinho quando a chave estiver salva no servidor (pagamento-criar { check }).
 // O cliente paga sem sair do site: Pix com QR Code na tela ou cartão de crédito digitado no nosso cartão.

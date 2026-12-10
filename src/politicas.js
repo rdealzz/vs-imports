@@ -3,6 +3,8 @@ import { initBag } from './ui/bag.js';
 import { initAuth } from './ui/auth.js';
 import { renderFooter } from './ui/footer.js';
 import { initHeader } from './ui/header.js';
+import { initTheme } from './ui/theme.js';
+initTheme();
 
 initAuth();
 initBag();
