@@ -116,6 +116,7 @@
 
     <!-- CLIENTES -->
     <section class="view" id="v-clientes" hidden>
+      <div id="c-body" hidden>
       <header class="v-head">
         <h1>Clientes</h1>
         <div class="filters-row">
@@ -125,6 +126,7 @@
       </header>
       <p class="muted c-info" id="c-info"></p>
       <div class="table-wrap"><table class="tbl" id="c-table"></table></div>
+      </div>
     </section>
 
     <!-- ETIQUETAS (código de barras) -->
@@ -295,6 +297,7 @@
 
     <!-- DESPESAS -->
     <section class="view" id="v-despesas" hidden>
+      <div id="exp-body" hidden>
       <header class="v-head"><h1>Despesas</h1></header>
       <form class="panel exp-form" id="exp-form">
         <label class="fld">Data<input name="spent_on" type="date" required></label>
@@ -308,6 +311,7 @@
       </form>
       <p class="period-label" id="exp-label"></p>
       <ul class="exp-list" id="exp-list"></ul>
+      </div>
     </section>
 
     <!-- RELATÓRIO -->
