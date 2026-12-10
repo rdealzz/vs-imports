@@ -16,17 +16,29 @@ Supabase → **Authentication → Emails → Templates**. Para cada modelo, cole
 
 ## 2. Remetente "VS Imports" no lugar de "Supabase Auth" (obrigatório para clientes)
 O servidor de e-mail padrão do Supabase **só entrega para membros da equipe do projeto**
-e tem limite baixo por hora. Para os clientes receberem, e para o remetente aparecer como a loja:
+e tem limite baixo por hora. Para os clientes receberem, os e-mails saem pelo **Resend**,
+com o domínio `vsimpoorts.com.br` já verificado (região São Paulo).
 
-1. Crie uma conta num serviço de e-mail transacional (ex.: Resend, Brevo ou Amazon SES).
-2. Cadastre e verifique o domínio da loja (ex.: `vsimports.com.br`) com os registros DNS que o serviço pedir.
-3. Supabase → **Authentication → Emails → SMTP Settings** → ative **Custom SMTP** e preencha:
-   - **Sender email**: `contato@vsimports.com.br` (ou `nao-responda@...`)
-   - **Sender name**: `VS Imports`
-   - Host, porta, usuário e senha que o serviço fornecer.
-4. Em **Authentication → Rate Limits**, ajuste o limite de e-mails por hora (começa em 30).
+1. Resend → **API Keys → Create API Key**: nome `supabase-auth`, permissão **Sending access**,
+   domínio `vsimpoorts.com.br`. Copie a chave (começa com `re_`; só aparece uma vez).
+2. Supabase → **Authentication → Emails → SMTP Settings** → ative **Enable Custom SMTP**:
+
+   | Campo | Valor |
+   |---|---|
+   | Sender email | `nao-responda@vsimpoorts.com.br` |
+   | Sender name | `VS Imports` |
+   | Host | `smtp.resend.com` |
+   | Port number | `465` |
+   | Username | `resend` |
+   | Password | a chave `re_...` do passo 1 |
+
+3. **Authentication → Rate Limits**: suba o limite de e-mails por hora (começa em 30; ex.: 100).
+4. Teste: crie uma conta com um e-mail seu pelo site e confira se chega como "VS Imports".
+   O envio aparece em Resend → **Emails** (entregue, aberto ou recusado).
+
+A chave fica só no Supabase: não cole no código, no `.env` nem em mensagem.
 
 ## 3. Endereço do site
 Supabase → **Authentication → URL Configuration**: em **Site URL** e **Redirect URLs** coloque o
-endereço do site (ex.: `https://vsimports.com.br` e, no desenvolvimento, `http://localhost:5173`).
+endereço do site (ex.: `https://vsimpoorts.com.br` e, no desenvolvimento, `http://localhost:5173`).
 É para lá que o botão do e-mail leva o cliente.
