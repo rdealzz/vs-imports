@@ -639,7 +639,7 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
 .adm .auth-form input:not([type=checkbox]) { background: #fff; color: var(--ink); border-color: var(--line); }
 .adm .auth-tabs { background: var(--bg-2); }
 /* manchetes que usavam sans pesada: Bebas Neue, como pede o brand book */
-.shelf-t, .info-head h1.caps, .brandline p, .tk-pct, .story-copy h2 { font-family: var(--serif) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em; }
+.shelf-t, .info-head h1.caps, .tk-pct, .story-copy h2 { font-family: var(--serif) !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em; }
 .shelf-t { font-size: clamp(30px, 3.4vw, 46px); }
 .info-head h1, .pol-head h1 { font-size: clamp(44px, 6vw, 84px); line-height: .95; }
 .story-copy h2 { font-size: clamp(34px, 3.4vw, 52px); }
@@ -660,29 +660,29 @@ h1 em, h2 em, h3 em, .display em, .auth-quote em { font-style: normal; color: va
 body { background: var(--bg); color: var(--ink); }
 .site-head.solid { background: rgba(0, 0, 0, .9); }
 
-/* tipografia do brand book: títulos na letra manuscrita (como "Paleta de Cores"),
-   Bebas Neue nas manchetes curtas e Montserrat no texto */
-:root { --script: "Herr Von Muellerhoff", "Mrs Saint Delafield", cursive; }
+/* tipografia: títulos em Playfair Display (serifada elegante e fácil de ler) em champagne,
+   destaque em itálico branco; Bebas Neue nas manchetes curtas e Montserrat no texto */
+:root { --script: "Playfair Display", "Bodoni Moda", Georgia, serif; }
 .display, .slide h2, .welcome h2, .story-copy h2, .shelf-t, .info-head h1, .info-head h1.caps, .pol-head h1, .pol-body h2,
-.bb-t, .bb-copy h2, .bb-mvv h3, .bb-slogan, .foot-vip h2, .brandline p, .bag-panel h2, .auth-panel h2 {
-  font-family: var(--script) !important; font-weight: 400 !important; font-style: normal !important;
-  text-transform: none !important; letter-spacing: 0 !important; line-height: 1.15 !important;
+.bb-t, .bb-copy h2, .bb-mvv h3, .bb-slogan, .foot-vip h2, .brandline h2, .bag-panel h2, .auth-panel h2 {
+  font-family: var(--script) !important; font-weight: 600 !important; font-style: normal !important;
+  text-transform: none !important; letter-spacing: -.01em !important; line-height: 1.12 !important;
   color: var(--gold) !important; background: none !important; -webkit-text-fill-color: currentColor;
-  padding: .08em .12em .16em; overflow: visible;
+  padding: 0; overflow: visible;
 }
-.display em, .slide h2 em, .welcome h2 em, .story-copy h2 em, .shelf-t em, .info-head h1 em, .pol-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em { color: var(--ink) !important; font-style: normal !important; }
-.shelf-t { font-size: clamp(48px, 5vw, 76px) !important; }
-.welcome h2 { font-size: clamp(46px, 5vw, 72px) !important; }
-.story-copy h2 { font-size: clamp(46px, 4.4vw, 68px) !important; }
-.slide h2 { font-size: clamp(54px, 7vw, 108px) !important; }
-.info-head h1, .info-head h1.caps, .pol-head h1 { font-size: clamp(60px, 8vw, 116px) !important; }
-.pol-body h2 { font-size: clamp(44px, 4.6vw, 64px) !important; }
-.bb-t { font-size: clamp(56px, 6.4vw, 92px) !important; }
-.bb-copy h2 { font-size: clamp(48px, 5vw, 72px) !important; }
-.bb-mvv h3 { font-size: 52px !important; }
-.bb-slogan { font-size: clamp(48px, 6vw, 84px) !important; }
-.foot-vip h2 { font-size: clamp(44px, 4.4vw, 64px) !important; }
-.bag-panel h2, .auth-panel h2 { font-size: 46px !important; }
+.display em, .slide h2 em, .welcome h2 em, .story-copy h2 em, .shelf-t em, .info-head h1 em, .pol-head h1 em, .bb-t em, .bb-copy h2 em, .bb-slogan em, .foot-vip h2 em, .brandline h2 em { color: var(--ink) !important; font-style: italic !important; font-weight: 500 !important; }
+.shelf-t { font-size: clamp(28px, 3vw, 42px) !important; }
+.welcome h2 { font-size: clamp(28px, 3vw, 42px) !important; }
+.story-copy h2 { font-size: clamp(28px, 2.8vw, 40px) !important; }
+.slide h2 { font-size: clamp(36px, 5vw, 72px) !important; }
+.info-head h1, .info-head h1.caps, .pol-head h1 { font-size: clamp(40px, 5.6vw, 76px) !important; }
+.pol-body h2 { font-size: clamp(28px, 3vw, 40px) !important; }
+.bb-t { font-size: clamp(40px, 5vw, 68px) !important; }
+.bb-copy h2 { font-size: clamp(32px, 3.6vw, 52px) !important; }
+.bb-mvv h3 { font-size: 34px !important; }
+.bb-slogan { font-size: clamp(32px, 4.4vw, 60px) !important; }
+.foot-vip h2 { font-size: clamp(28px, 3vw, 42px) !important; }
+.bag-panel h2, .auth-panel h2 { font-size: 30px !important; }
 
 /* rótulos pequenos em caixa alta espaçada, como "SEJA O PROTAGONISTA" */
 .eyebrow-g, .slide-kicker, .d2-kicker, .co-steps, .lb-brand { letter-spacing: .32em; }

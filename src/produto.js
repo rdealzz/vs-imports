@@ -31,13 +31,13 @@ function render() {
   size = p.sizes.length === 1 ? p.sizes[0] : '';
   document.title = `${p.name} | VS Imports`;
   const cat = CATEGORIES.find((c) => c.id === p.cat) || { name: p.cat };
-  $('#crumb').innerHTML = `<a href="./#catalogo">Catálogo</a> / ${esc(cat.name)}`;
+  $('#crumb').innerHTML = `<a href="produtos.html">Catálogo</a> / <a href="produtos.html?cat=${encodeURIComponent(p.cat)}">${esc(cat.name)}</a>`;
   $('#name').textContent = p.name;
   const pct = discountPct(p);
   $('#price').innerHTML = priceHTML(p) + (pct ? ` <span class="badge sale inline">-${pct}%</span>` : '');
   $('#inst').textContent = installments(p.finalPrice) + (p.compareAt && p.promoUntil ? ` · promoção até ${new Date(p.promoUntil).toLocaleDateString('pt-BR')}` : '');
   $('#desc').textContent = p.desc;
-  if (qs.get('de') !== 'loja') $('#back').textContent = '← Ver na loja 3D';
+  $('#back').href = `produtos.html?cat=${encodeURIComponent(p.cat)}`; $('#back').textContent = `← Ver mais ${cat.name.toLowerCase()}`;
   renderColors(); renderSizes(); renderThumbs(); updateBuy();
 }
 
@@ -118,6 +118,6 @@ loadCatalog().then((list) => {
   render(); related();
   if (keep && p.sizes.includes(keep) && variantStock(p, p.colors[ci].n, keep) !== 0) { size = keep; renderSizes(); updateBuy(); }
   // peça real: abre nas fotos; sem fotos: modelo 3D
-  if (real()) { showView('0'); media.classList.add('photos-only'); const bk = $('#back'); if (bk && qs.get('de') !== 'loja') { bk.href = './#catalogo'; bk.textContent = '← Ver mais peças'; } }
+  if (real()) { showView('0'); media.classList.add('photos-only'); }
   else if (viewer) viewer.setProduct(p, ci); else start3d();
 });

@@ -5,14 +5,14 @@
 <script src="/theme-init.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VS Imports | a loja que veste os artistas</title>
-<meta name="description" content="Camisetas, bonés, tênis e bermudas, linha premium e importada. Loja física no Capão Raso, Curitiba, e entrega para todo o Brasil. Frete grátis a partir de R$ 399,00.">
+<meta name="description" content="Camisetas, polos, bermudas, calças, jaquetas, bonés e tênis, linha premium e importada. Loja física no Capão Raso, Curitiba, e entrega para todo o Brasil. Frete grátis a partir de R$ 399,00.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/brand/vs-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <meta property="og:image" content="/brand/vs-logo-4096.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Herr+Von+Muellerhoff&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/styles/base.css">
 <link rel="stylesheet" href="/src/styles/home.css">
 <link rel="stylesheet" href="/src/styles/shop.css">
@@ -28,7 +28,7 @@
   <section class="slider" id="slider" aria-roledescription="carrossel" aria-label="Destaques">
     <div class="slides" id="slides">
       <article class="slide s-cover" aria-roledescription="slide" aria-label="1 de 4">
-        <a href="#catalogo" class="cover-link" aria-label="Compre agora e ganhe 5% OFF com o cupom PRIMEIRACOMPRA. Frete grátis. As mesmas peças dos artistas.">
+        <a href="produtos.html" class="cover-link" aria-label="Compre agora e ganhe 5% OFF com o cupom PRIMEIRACOMPRA. Frete grátis. As mesmas peças dos artistas.">
           <img class="cover-blur" src="/img/banners/capa-principal.webp" alt="" aria-hidden="true" width="1898" height="829">
           <img class="cover-img" src="/img/banners/capa-principal.webp" alt="Compre agora e ganhe 5% OFF · Frete grátis · As mesmas peças dos artistas" width="1898" height="829" fetchpriority="high">
         </a>
@@ -69,7 +69,7 @@
             <li><b>2</b>Escolha as peças</li>
             <li><b>3</b>O desconto entra sozinho no checkout</li>
           </ol>
-          <div class="first-acts"><button class="btn-gold" type="button" data-login>Criar conta e ganhar 5%</button><a class="ig-follow" href="#mais-vendidos">Ver as peças</a></div>
+          <div class="first-acts"><button class="btn-gold" type="button" data-login>Criar conta e ganhar 5%</button><a class="ig-follow" href="produtos.html">Ver as peças</a></div>
         </div>
       </article>
       <article class="slide s-brand" aria-roledescription="slide" aria-label="4 de 4">
@@ -78,7 +78,7 @@
           <img class="slide-logo" src="/brand/vs-logo.svg" alt="" width="120" height="120">
           <p class="slide-kicker">Linha premium e importada</p>
           <h2>A loja que veste<br><em>os artistas.</em></h2>
-          <a class="btn-gold" href="#mais-vendidos">Ver as peças</a>
+          <a class="btn-gold" href="produtos.html">Ver as peças</a>
         </div>
       </article>
     </div>
@@ -87,69 +87,57 @@
     <div class="slider-dots" id="slider-dots" role="tablist" aria-label="Escolher banner"></div>
   </section>
 
-  <!-- 1b. banners das linhas (como na loja antiga) -->
+  <!-- 2. vantagens da loja (barra de loja) -->
+  <section class="perks" aria-label="Vantagens de comprar na VS Imports">
+    <ul class="perks-row">
+      <li><span class="pk-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.7 0 2.8 2.8 0 0 0 5.7 0"/><path d="M5 12.2v7.3h14v-7.3"/><path d="M10 19.5v-4.5h4v4.5"/></svg></span><span><b>Loja física no Capão Raso</b><small>Retire no mesmo dia em Curitiba</small></span></li>
+      <li><span class="pk-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span><b>Frete grátis</b><small>Para todo o Brasil acima de <b data-free-min>R$ 399,00</b></small></span></li>
+      <li><span class="pk-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg></span><span><b>3x sem juros</b><small>No cartão ou à vista no Pix</small></span></li>
+      <li><span class="pk-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h13l-3.5-3.5"/><path d="M20 15H7l3.5 3.5"/></svg></span><span><b>Troca em até 7 dias</b><small>Na loja ou pelo WhatsApp</small></span></li>
+    </ul>
+  </section>
+
+  <!-- 3. categorias -->
+  <section class="cats" aria-labelledby="cats-t">
+    <h2 id="cats-t" class="cats-t">Compre por categoria</h2>
+    <ul class="cats-grid" id="cats"></ul>
+  </section>
+
+  <!-- 4. mais vendidos -->
+  <section class="shelf" id="mais-vendidos" aria-labelledby="sh1"><h2 id="sh1" class="shelf-t">Mais vendidos</h2><div class="shelf-wrap"><ul class="shelf-row" data-shelf="mais"></ul></div><p class="shelf-more"><a class="story-link" href="produtos.html">Ver todos os produtos</a></p></section>
+
+  <!-- 5. banners das linhas -->
   <section class="cbanners" aria-label="Linhas em destaque">
-    <a class="cbanner" href="#catalogo" data-filter="camisetas"><img src="/img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Coleção</small><b>Camisetas</b><i>Ver peças →</i></span></a>
-    <a class="cbanner" href="#catalogo" data-filter="bermudas"><img src="/img/banners/banner-bermudas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Coleção</small><b>Bermudas</b><i>Ver peças →</i></span></a>
-    <a class="cbanner" href="#catalogo" data-filter="inverno" data-sub="jaquetas"><img src="/img/banners/banner-jaquetas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Inverno</small><b>Jaquetas</b><i>Ver peças →</i></span></a>
+    <a class="cbanner" href="produtos.html?cat=camisetas"><img src="/img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Coleção</small><b>Camisetas</b><i>Ver peças →</i></span></a>
+    <a class="cbanner" href="produtos.html?cat=bermudas"><img src="/img/banners/banner-bermudas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Coleção</small><b>Bermudas</b><i>Ver peças →</i></span></a>
+    <a class="cbanner" href="produtos.html?cat=jaquetas"><img src="/img/banners/banner-jaquetas.webp" alt="" loading="lazy" width="1080" height="1920"><span><small>Inverno</small><b>Jaquetas</b><i>Ver peças →</i></span></a>
   </section>
 
-  <!-- 2. categorias em círculo -->
-  <section class="cats" aria-label="Categorias">
-    <ul class="cats-row" id="cats"></ul>
-  </section>
-
-  <!-- 3. faixa da loja -->
-  <section class="welcome">
-    <h2>Loja física no <em>Capão Raso</em></h2>
-    <p>Retire no mesmo dia em Curitiba. Frete grátis pra todo o Brasil a partir de <b data-free-min>R$ 399,00</b>.</p>
-  </section>
-
-  <!-- 3b. vídeos do Instagram da loja -->
-  <section class="reels" id="reels" aria-labelledby="reels-t">
-    <div class="ig-head">
-      <h2 id="reels-t"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg>vsimpoorts__</h2>
-      <p>Estamos no Instagram</p>
-      <a class="ig-follow" id="reels-handle" href="#" target="_blank" rel="noopener">Siga-nos</a>
-    </div>
-    <div class="shelf-wrap"><ul class="shelf-row reels-row" id="reels-row"></ul></div>
-  </section>
-
-  <!-- 3c. marcas e criador -->
+  <!-- 6. marcas e criador -->
   <section class="story" aria-label="Sobre a VS Imports">
     <div class="story-row">
-      <a class="story-pic" href="#catalogo"><img src="/img/banners/melhores-marcas.webp" alt="VS Imports: as melhores marcas você encontra aqui (Lacoste, Zara, Casa Blanca, Tommy Hilfiger, Armani Exchange)" loading="lazy" width="1600" height="751"></a>
+      <a class="story-pic" href="produtos.html"><img src="/img/banners/melhores-marcas.webp" alt="VS Imports: as melhores marcas você encontra aqui (Lacoste, Zara, Casa Blanca, Tommy Hilfiger, Armani Exchange)" loading="lazy" width="1600" height="751"></a>
       <div class="story-copy">
-        <h2>As melhores marcas</h2>
+        <h2>As melhores <em>marcas</em></h2>
         <p>Somente na <b>VSIMPORTS</b> você encontra as melhores.</p>
-        <a class="story-link" href="#catalogo">Ver as peças</a>
+        <a class="story-link" href="produtos.html">Ver as peças</a>
       </div>
     </div>
     <div class="story-row rev">
       <a class="story-pic" href="quem-somos.html"><img src="/img/banners/fundador.webp" alt="Rauan Sobota, fundador da VSIMPORTS" loading="lazy" width="1600" height="751"></a>
       <div class="story-copy">
-        <h2>Sobre o criador da VSIMPORTS</h2>
+        <h2>Sobre o criador da <em>VS Imports</em></h2>
         <p><b>Rauan Sobota</b>, founder &amp; expert. Paixão por qualidade, compromisso com você.</p>
         <a class="story-link" href="quem-somos.html">Conheça a nossa história</a>
       </div>
     </div>
   </section>
 
-  <!-- 4. prateleiras -->
-  <section class="shelf" id="mais-vendidos" aria-labelledby="sh1"><h2 id="sh1" class="shelf-t">Mais vendidos</h2><div class="shelf-wrap"><ul class="shelf-row" data-shelf="mais"></ul></div></section>
+  <!-- 7. lançamentos -->
+  <section class="shelf" id="lancamentos" aria-labelledby="sh3"><h2 id="sh3" class="shelf-t">Lançamentos</h2><div class="shelf-wrap"><ul class="shelf-row" data-shelf="novos"></ul></div></section>
 
-  <section class="duo2" aria-label="Destaques da loja">
-    <a class="d2 d2-3d" href="#loja">
-      <div class="d2-wall" id="d2-wall" aria-hidden="true"><img src="/img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="/img/banners/banner-bermudas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="/img/banners/banner-jaquetas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="/img/banners/banner-jaquetas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="/img/banners/banner-bermudas.webp" alt="" loading="lazy" width="1080" height="1920"><img src="/img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920"></div>
-      <div class="d2-glass">
-        <p class="d2-kicker"><span class="live-dot" aria-hidden="true"></span>Tour 360° · ao vivo no site</p>
-        <h3>Passeie pela loja<br><em>antes de vir</em></h3>
-        <ul class="d2-stats"><li><b id="d2-pecas">187</b><span>peças no catálogo</span></li><li><b>5</b><span>ambientes</span></li><li><b>360°</b><span>para girar e aproximar</span></li></ul>
-        <div class="d2-thumbs" id="d2-thumbs"></div>
-        <span class="d2-cta">Entrar na loja 3D <i aria-hidden="true">→</i></span>
-      </div>
-      <span class="d2-badge" aria-hidden="true">3D</span>
-    </a>
+  <!-- 8. grupo VIP -->
+  <section class="duo2" aria-label="Grupo VIP de ofertas">
     <a class="d2 d2-vip" href="#" id="duo-vip" target="_blank" rel="noopener">
       <div class="d2-vip-copy">
         <p class="d2-kicker">Grupo VIP de ofertas</p>
@@ -165,61 +153,26 @@
     </a>
   </section>
 
-  <section class="shelf" id="promocoes" aria-labelledby="sh2" hidden><h2 id="sh2" class="shelf-t">Promoções</h2><div class="shelf-wrap"><ul class="shelf-row" data-shelf="promo"></ul></div></section>
-
-  <!-- 5. loja 3D -->
-  <section class="store" id="loja" aria-labelledby="loja-t">
-    <div class="store-head wrap">
-      <h2 id="loja-t" class="shelf-t">Conheça a loja em 3D</h2>
-      <p>A mesma disposição da loja física. Entre, olhe em volta e toque numa peça para abrir a página dela.</p>
+  <!-- 9. frase da marca + todas as linhas -->
+  <section class="brandline" aria-labelledby="bl-t">
+    <div class="bl-in">
+      <div class="bl-copy">
+        <img class="bl-logo" src="/brand/vs-icon.svg" alt="" width="56" height="56">
+        <h2 id="bl-t">A VS é a loja que <em>veste os artistas</em></h2>
+        <p>Linha premium e importada, peça por peça conferida antes de ir para a arara.</p>
+        <a class="btn-gold" href="produtos.html">Ver todos os produtos</a>
+      </div>
+      <ul class="bl-cats" id="bl-cats" aria-label="Linhas da loja"></ul>
     </div>
-    <div class="store-backdrop" id="store-backdrop" aria-hidden="true"></div>
-    <div class="stage" id="stage" role="region" aria-label="Loja 3D">
-      <div class="viewer" id="viewer" aria-label="Loja 3D interativa da VS Imports"></div>
-      <div class="stage-cover" id="stage-cover">
-        <button class="enter" id="enter" type="button"><span class="enter-dot" aria-hidden="true"></span>Entrar na loja 3D</button>
-        <p class="small">Arraste, aproxime e toque nas peças</p>
-      </div>
-      <div class="stage-ui" id="stage-ui" hidden>
-        <div class="views" role="group" aria-label="Ir para">
-          <button class="chip" data-view="entrada" aria-pressed="true">Entrada</button>
-          <button class="chip" data-view="galeria" aria-pressed="false">Vitrine de fotos</button>
-          <button class="chip" data-view="camisetas" aria-pressed="false">Camisetas</button>
-          <button class="chip" data-view="logo" aria-pressed="false">Parede do logo</button>
-          <button class="chip" data-view="estante" aria-pressed="false">Bonés e tênis</button>
-          <button class="chip" data-view="caixa" aria-pressed="false">Caixa</button>
-        </div>
-        <button class="exit" id="exit" type="button">Sair da loja <span aria-hidden="true">×</span></button>
-        <div class="stage-tools">
-          <button class="round" id="zin" aria-label="Aproximar">+</button>
-          <button class="round" id="zout" aria-label="Afastar">−</button>
-        </div>
-        <p class="stage-hint" id="hint">Arraste para olhar · role ou pince para aproximar · toque no piso para andar</p>
-      </div>
-      <div class="tag" id="tag" hidden>
-        <img alt="" width="80" height="100">
-        <div><b></b><span></span></div>
-        <a class="pill solid sm" href="#">Ver peça</a>
-      </div>
-      <div class="fade" id="fade"></div>
-    </div>
-    <ul class="store-list wrap" id="store-list" aria-label="Peças na loja"></ul>
   </section>
 
-  <section class="brandline" aria-label="Sobre a VS Imports">
-    <p>A <em>VS</em> é a loja que veste os artistas</p>
-    <span>Camisetas · Bonés · Tênis · Bermudas</span>
-  </section>
-
-  <section class="shelf" id="lancamentos" aria-labelledby="sh3"><h2 id="sh3" class="shelf-t">Lançamentos</h2><div class="shelf-wrap"><ul class="shelf-row" data-shelf="novos"></ul></div></section>
-
-  <!-- 6. todos os produtos -->
-  <section class="catalog wrap" id="catalogo" aria-labelledby="cat-t">
-    <div class="cat-head">
-      <h2 id="cat-t" class="shelf-t">Todos os produtos</h2>
-      <div class="filters" role="group" aria-label="Filtrar por linha" id="filters"></div>
-    </div>
-    <ul class="pgrid" id="grid"></ul>
+  <!-- 10. Instagram -->
+  <section class="ig" aria-labelledby="ig-t">
+    <a class="ig-card" id="ig-link" href="#" target="_blank" rel="noopener">
+      <span class="ig-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor"/></svg></span>
+      <span class="ig-txt"><small>Estamos no Instagram</small><b id="ig-t">@vsimpoorts__</b><span>Lançamentos, provador e os looks da semana</span></span>
+      <span class="ig-follow">Siga-nos</span>
+    </a>
   </section>
 
   <!-- 7. endereço -->

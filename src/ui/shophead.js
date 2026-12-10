@@ -18,12 +18,12 @@ const ICON = {
 };
 
 /**
- * home: true na página inicial (links de categoria filtram ali mesmo);
- * nas outras páginas os links levam para ./?cat=...&sub=...#catalogo
+ * Os links de categoria levam para produtos.html?cat=...&sub=...;
+ * com onFilter (na própria página de produtos) o filtro troca ali mesmo.
  */
 export function mountShopHead({ home = false, getCatalog = () => [], onFilter = null } = {}) {
   const base = import.meta.env.BASE_URL;
-  const catHref = (cat, sub) => home ? '#catalogo' : `${base}?cat=${cat}${sub ? '&sub=' + sub : ''}#catalogo`;
+  const catHref = (cat, sub) => `${base}produtos.html${cat && cat !== 'todos' ? `?cat=${cat}${sub ? '&sub=' + sub : ''}` : ''}`;
   const page = (p) => `${base}${p}`;
   // linhas com marcas/tipos viram colunas; as que não têm (ex.: Bonés) vão juntas em "Mais linhas"
   const groups = (list) => {
@@ -38,7 +38,7 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     return cols.join('');
   };
   const megaFeat = `<aside class="mm-feat">
-      <a class="mm-card" href="${home ? '#lancamentos' : page('#lancamentos')}">
+      <a class="mm-card" href="${catHref('todos')}?ordem=novos">
         <img src="${base}img/banners/banner-camisetas.webp" alt="" loading="lazy" width="1080" height="1920">
         <span class="mm-card-in"><small>Acabou de chegar</small><b>Lançamentos</b><i>Ver novidades <span aria-hidden="true">→</span></i></span>
       </a>
@@ -74,7 +74,6 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
       <a href="${catHref('todos')}" class="sh-drop-btn" aria-haspopup="true" aria-expanded="false">Produtos ${ICON.down}</a>
       <div class="sh-drop-panel mega"><div class="mm-in"><div class="mm-head"><p class="mm-eyebrow">Produtos</p><a class="mm-viewall" href="${catHref('todos')}" data-filter="todos">Ver todos os produtos <span aria-hidden="true">→</span></a></div><div class="mm-cols" id="mega">${groups([])}</div>${megaFeat}</div></div>
     </div>
-    <a href="${home ? '#loja' : page('#loja')}">Loja 3D</a>
     <a href="${page('rastreio.html')}">Rastreie o seu pedido</a>
     <a href="${page('perguntas-frequentes.html')}">Perguntas frequentes</a>
     <a href="${page('quem-somos.html')}">Quem somos nós?</a>
@@ -93,7 +92,6 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
     <a href="${base}">Início</a>
     <p class="drawer-h">Produtos</p>
     <div id="drawer-cats"></div>
-    <a href="${home ? '#loja' : page('#loja')}">Loja 3D</a>
     <a href="${page('rastreio.html')}">Rastreie o seu pedido</a>
     <a href="${page('perguntas-frequentes.html')}">Perguntas frequentes</a>
     <a href="${page('quem-somos.html')}">Quem somos nós?</a>
@@ -167,8 +165,8 @@ export function mountShopHead({ home = false, getCatalog = () => [], onFilter = 
   }
   // encolhe ao rolar
   { const head = $('.shop-head'); const on = () => head.classList.toggle('scrolled', scrollY > 40); addEventListener('scroll', on, { passive: true }); on(); }
-  // na home, os links de categoria filtram ali mesmo
-  if (home && onFilter) document.addEventListener('click', (e) => {
+  // na página de produtos, os links de categoria filtram ali mesmo
+  if (onFilter) document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-filter]'); if (!a) return;
     e.preventDefault(); onFilter(a.dataset.filter, a.dataset.sub || '');
   });

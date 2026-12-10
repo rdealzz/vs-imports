@@ -93,7 +93,7 @@ function renderSummary() {
     return `<li><span class="ph"><img src="${pic}" alt="" width="64" height="64"><i>${i.qty}</i></span>
       <span class="nm"><b>${esc(p.name)}</b><small>${esc([i.color, i.size].filter(Boolean).join(' · '))}</small></span>
       <span class="pr">${p.compareAt ? `<s>${brl(p.compareAt * i.qty)}</s>` : ''}${brl(p.finalPrice * i.qty)}</span></li>`;
-  }).join('') : `<li class="empty">Sua sacola está vazia. <a href="./#catalogo">Ver o catálogo</a></li>`;
+  }).join('') : `<li class="empty">Sua sacola está vazia. <a href="produtos.html">Ver o catálogo</a></li>`;
   const sub = list.reduce((s, i) => s + find(i.id).finalPrice * i.qty, 0);
   const disc = eligible ? Math.round(sub * 5) / 100 : 0;
   // frete oficial vem do banco pelo CEP do endereço escolhido

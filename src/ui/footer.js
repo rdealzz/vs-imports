@@ -46,8 +46,7 @@ export function renderFooter(el = document.getElementById('rodape'), { home = ''
     </div>
     <nav class="foot-col" aria-label="Loja">
       <h3>Loja</h3>
-      <a href="${home}#catalogo">Produtos</a>
-      <a href="${home}#loja">Loja 3D</a>
+      <a href="produtos.html">Produtos</a>
       <a href="rastreio.html">Rastreie o seu pedido</a>
       <a href="perguntas-frequentes.html">Perguntas frequentes</a>
       <a href="quem-somos.html">Quem somos nós?</a>

@@ -14,6 +14,7 @@ export default defineConfig({
         quemSomos: resolve(import.meta.dirname, 'quem-somos.html'),
         faq: resolve(import.meta.dirname, 'perguntas-frequentes.html'),
         rastreio: resolve(import.meta.dirname, 'rastreio.html'),
+        produtos: resolve(import.meta.dirname, 'produtos.html'),
         admin: resolve(import.meta.dirname, 'admin.html'),
       },
     },

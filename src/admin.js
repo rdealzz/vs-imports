@@ -19,7 +19,7 @@ const CH = { site: 'Site', loja: 'Loja', instagram: 'Instagram', whatsapp: 'What
 const ROLE = { cliente: 'Cliente', vendedor: 'Vendedor', dono: 'Dono (administrador)', dev: 'Desenvolvedor' };
 const PAY = { pix: 'Pix', credito: 'Crédito', debito: 'Débito', dinheiro: 'Dinheiro' };
 const ROUPA = ['P', 'M', 'G', 'GG', 'XG'], NUM = ['38', '40', '42', '44', '46'], PE = ['37', '38', '39', '40', '41', '42', '43', '44'];
-const PRESETS = { camisetas: ROUPA, polos: ROUPA, inverno: ROUPA, conjuntos: ROUPA, bermudas: NUM, calcas: NUM, calcados: PE, tenis: PE, bones: ['Único'], acessorios: ['Único'] };
+const PRESETS = { camisetas: ROUPA, polos: ROUPA, inverno: ROUPA, jaquetas: ROUPA, conjuntos: ROUPA, bermudas: NUM, calcas: NUM, calcados: PE, tenis: PE, bones: ['Único'], acessorios: ['Único'] };
 
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;

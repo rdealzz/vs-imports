@@ -14,7 +14,8 @@ npm run assets     # regenera as imagens provisórias em public/img a partir dos
 
 | Página | O que faz |
 |---|---|
-| `index.html` | Capa, anel de peças, loja 3D (entrar/sair), coleções, destaques, catálogo (do banco), endereço com mapa |
+| `index.html` | Capa (banners), vantagens da loja, categorias, Mais vendidos, Lançamentos, marcas/criador, grupo VIP, Instagram e endereço com mapa |
+| `produtos.html` | Catálogo completo: categorias, marca/tipo, ordenação e "Ver mais" de 24 em 24 (`?cat=bermudas&sub=jordan&ordem=menor`) |
 | `produto.html` | Peça com 3D + até 5 fotos, promoção De/Por, cores e tamanhos com esgotado por variante, sacola |
 | `politicas.html` | Trocas, entrega, pagamento, LGPD e termos (texto modelo: revisar com contador/advogado) |
 | `admin.html` | **Painel da loja** (só vendedor/dono): Resumo, Vender, Pedidos, Produtos, Despesas, Relatório, Ajustes |
@@ -54,12 +55,15 @@ no desenvolvimento e o domínio final depois). Os links de confirmação e de no
 | `src/ui/auth.js` | Login, cadastro, recuperar senha, "Meus pedidos" |
 | `src/ui/bag.js` | Sacola agrupada por peça, checkout pelo banco, 5% na 1ª compra |
 | `src/admin.js` | Painel da loja |
-| `src/three/store.js` | Loja 3D (layout do projeto da sala 5 × 9 m) |
+| `src/three/store.js` | Loja 3D (fora do site desde 10/12/2026; o código ficou guardado) |
 | `supabase/migrations/` | Estrutura do banco, em ordem |
 
+## Categorias
+Camisetas, Polos, Bermudas, Calças, Jaquetas, Inverno (moletom e suéter), Conjuntos, Bonés, Calçados (tênis e chinelos/slides) e Acessórios.
+As marcas/tipos dentro de cada linha vêm do nome da peça (`SUBCATS` em `src/data/products.js`).
+
 ## Desempenho
-- Capa sem WebGL (só HTML/CSS); 3D pesado montado com o navegador ocioso, não durante a rolagem.
-- Loja 3D: geometria fundida, roupas instanciadas, sombra calculada uma vez, render só quando algo muda; câmera presa dentro da sala; gestos só depois de "Entrar na loja".
+- Home sem WebGL e sem a lista inteira de peças (o catálogo fica em `produtos.html`).
 - Cards com imagens de 480 px no celular; seções abaixo da dobra com `content-visibility`.
 - Fotos enviadas pelo painel são reduzidas para 2000 px (WebP/JPEG) no próprio navegador.
 

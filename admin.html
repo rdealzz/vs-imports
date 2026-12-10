@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Herr+Von+Muellerhoff&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/src/styles/base.css">
 <link rel="stylesheet" href="/src/styles/admin.css">
 </head>
@@ -337,7 +337,7 @@
           <p class="period-label" id="set-preview"></p>
           <button class="pill solid" type="submit">Salvar</button>
         </form>
-        <form class="panel" id="reels-form">
+        <form class="panel" id="reels-form" hidden><!-- vídeos saíram da home: painel escondido -->
           <h2>Vídeos do Instagram (home)</h2>
           <p class="muted">Cole o link de um Reels da loja (no Instagram: ⋯ → Copiar link). Eles aparecem na home, na ordem abaixo.</p>
           <div class="reels-add"><input class="search" name="url" type="url" inputmode="url" placeholder="https://www.instagram.com/reel/…" required><button class="pill solid" type="submit">Adicionar</button></div>
@@ -433,7 +433,7 @@
       <div class="grid2">
         <label class="fld grow">Nome<input name="name" required maxlength="120" placeholder="Ex.: Camiseta VS Classic"></label>
         <label class="fld">Código<input name="id" required pattern="[a-z0-9-]{3,60}" placeholder="gerado do nome"></label>
-        <label class="fld">Categoria<select name="category"><option value="camisetas">Camisetas</option><option value="polos">Polos</option><option value="bermudas">Bermudas</option><option value="calcas">Calças</option><option value="conjuntos">Conjuntos</option><option value="inverno">Inverno</option><option value="bones">Bonés</option><option value="calcados">Calçados</option><option value="acessorios">Acessórios</option></select></label>
+        <label class="fld">Categoria<select name="category"><option value="camisetas">Camisetas</option><option value="polos">Polos</option><option value="bermudas">Bermudas</option><option value="calcas">Calças</option><option value="jaquetas">Jaquetas</option><option value="inverno">Inverno (moletom, suéter)</option><option value="conjuntos">Conjuntos</option><option value="bones">Bonés</option><option value="calcados">Calçados</option><option value="acessorios">Acessórios</option></select></label>
         <label class="fld">Modelo 3D<select name="model"><option value="tee">Camiseta</option><option value="cap">Boné</option><option value="shoe">Tênis</option><option value="shorts">Bermuda</option></select></label>
       </div>
       <label class="fld">Descrição<textarea name="description" rows="3" maxlength="2000"></textarea></label>

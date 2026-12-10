@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script src="/theme-init.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Produtos | VS Imports</title>
+<meta name="description" content="Todas as peças da VS Imports por categoria: camisetas, polos, bermudas, calças, jaquetas, inverno, bonés, calçados e acessórios. Frete grátis a partir de R$ 399,00.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/brand/vs-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<meta property="og:image" content="/brand/vs-logo-4096.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Montserrat:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/base.css">
+<link rel="stylesheet" href="/src/styles/home.css">
+<link rel="stylesheet" href="/src/styles/shop.css">
+<link rel="stylesheet" href="/src/styles/theme.css">
+</head>
+<body class="home shop plp">
+<a class="skip" href="#grid">Pular para os produtos</a>
+
+<main class="shop-main" data-head="dark">
+  <section class="plp-head wrap">
+    <nav class="crumb small" aria-label="Você está em"><a href="./">Início</a> <span aria-hidden="true">/</span> <a href="produtos.html">Produtos</a><span id="crumb-cat"></span></nav>
+    <h1 class="shelf-t" id="plp-t">Todos os produtos</h1>
+    <p class="plp-blurb" id="plp-blurb">Linha premium e importada. Escolha a categoria.</p>
+  </section>
+
+  <nav class="plp-cats" aria-label="Categorias"><ul id="plp-cats"></ul></nav>
+
+  <section class="catalog wrap" aria-labelledby="plp-t">
+    <div class="plp-subs" id="plp-subs" role="group" aria-label="Marca ou tipo" hidden></div>
+    <div class="plp-bar">
+      <p class="plp-count" id="plp-count" aria-live="polite"></p>
+      <label class="plp-sort">Ordenar
+        <select id="plp-sort">
+          <option value="relevancia">Mais vendidos</option>
+          <option value="novos">Lançamentos</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+          <option value="promo">Promoções</option>
+        </select>
+      </label>
+    </div>
+    <ul class="pgrid" id="grid"></ul>
+    <p class="plp-empty" id="plp-empty" hidden>Nenhuma peça aqui agora. <a id="plp-wa" href="#" target="_blank" rel="noopener">Pergunte no WhatsApp</a> se chega reposição.</p>
+    <div class="plp-more"><button class="btn-gold" type="button" id="plp-more" hidden>Ver mais peças</button></div>
+  </section>
+</main>
+
+<footer class="foot" id="rodape"></footer>
+
+<aside class="bag" id="bag" aria-label="Sacola" hidden>
+  <div class="bag-panel">
+    <header><h2>Sacola</h2><button class="round" data-bag-close aria-label="Fechar sacola">×</button></header>
+    <ul class="bag-list" id="bag-list"></ul>
+    <footer>
+      <div class="bag-total"><span>Total</span><b id="bag-total">R$ 0,00</b></div>
+      <a class="pill solid block" id="bag-whats" href="#" target="_blank" rel="noopener">Finalizar pelo WhatsApp</a>
+      <p class="small">Retire na loja do Capão Raso ou combine a entrega.</p>
+    </footer>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="/src/produtos.js"></script>
+</body>
+</html>
