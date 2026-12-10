@@ -256,6 +256,7 @@
 
     <!-- PEDIDOS -->
     <section class="view" id="v-pedidos" hidden>
+      <div id="o-body" hidden>
       <header class="v-head">
         <h1>Pedidos</h1>
         <div class="filters-row">
@@ -269,10 +270,12 @@
         <button type="button" role="tab" data-v="loja" aria-selected="false"><span>Vendas da loja</span><b id="o-n-loja">–</b><small>balcão, Instagram e WhatsApp</small></button>
       </div>
       <ul class="orders" id="orders"></ul>
+      </div>
     </section>
 
     <!-- PRODUTOS -->
     <section class="view" id="v-produtos" hidden>
+      <div id="pr-body" hidden>
       <header class="v-head">
         <h1>Produtos</h1>
         <div class="filters-row">
@@ -287,6 +290,7 @@
         <button class="pill sm danger" type="button" id="p-bulk-del">Excluir selecionadas</button>
       </div>
       <div class="table-wrap"><table class="tbl" id="p-table"></table></div>
+      </div>
     </section>
 
     <!-- DESPESAS -->
@@ -337,7 +341,7 @@
         </form>
         <form class="panel" id="pin-set-form" autocomplete="off">
           <h2>PIN do Resumo</h2>
-          <p class="muted">A aba Resumo (faturamento, lucro e meta) só abre com este PIN. Ela volta a travar ao sair da aba, ao recarregar a página e depois de 5 minutos parada.</p>
+          <p class="muted">As abas Resumo, Pedidos, Produtos e Relatório (faturamento, vendas, custos e valores) só abrem com este PIN. A aba Produtos pede o PIN toda vez que é aberta. Elas voltam a travar ao ir para outra aba, ao recarregar a página e depois de 5 minutos parada.</p>
           <label class="fld" id="pin-cur-fld">PIN atual<input name="cur" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
           <label class="fld">Novo PIN (4 a 8 números)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
           <label class="fld">Repita o novo PIN<input name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>

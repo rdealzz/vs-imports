@@ -60,10 +60,11 @@ auth.on(async (user, profile) => {
 });
 
 /* ============================================================ navegação */
-const VIEWS = { resumo: () => openPin('resumo'), vender: loadPdv, etiquetas: () => loadLabels(), pedidos: loadOrders, produtos: loadProducts, compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: () => openPin('relatorio'), ajustes: loadSettings };
+const VIEWS = { resumo: () => openPin('resumo'), vender: loadPdv, etiquetas: () => loadLabels(), pedidos: () => openPin('pedidos'), produtos: () => openPin('produtos'), compras: () => loadCompras(), clientes: () => loadClientes(), despesas: loadExpenses, relatorio: () => openPin('relatorio'), ajustes: loadSettings };
 function go(v) {
   if (!VIEWS[v] || ($(`[data-go="${v}"]`)?.hasAttribute('data-owner') && !auth.isOwner)) v = 'resumo';
-  if (!PIN_VIEWS[v]) lockResumo();
+  const cur = location.hash.slice(1);
+  if (!PIN_VIEWS[v] || PIN_ALWAYS.includes(v) || PIN_ALWAYS.includes(cur)) lockResumo();
   $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
   $$('[data-go]').forEach((b) => (b.getAttribute('data-go') === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   history.replaceState(null, '', '#' + v);
@@ -141,19 +142,23 @@ document.addEventListener('click', (e) => { if (bell.open && !e.target.closest('
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && bell.open) { toggleBell(false); $('#bell').focus(); } });
 
 /* =============================================================== resumo */
-// PIN: o faturamento (Resumo e Relatório) só abre com o PIN do dono, conferido no banco.
+// PIN: o faturamento (Resumo, Pedidos, Produtos e Relatório) só abre com o PIN do dono, conferido no banco.
 // O banco também recusa os números sem o PIN (não dá para puxar pelo console).
 // Trava de novo ao sair dessas abas, ao recarregar a página e após 5 min sem uso.
-let rUnlocked = false, rIdle, pinView = 'resumo';
+let rUnlocked = false, rIdle, pinView = 'resumo', pNext = null;
+// Produtos pede o PIN toda vez: entrar ou sair dela trava de novo
+const PIN_ALWAYS = ['produtos'];
 const PIN_IDLE = 5 * 60 * 1000;
 const PIN_VIEWS = { resumo: { body: '#r-body', load: () => loadResumo(), title: 'Resumo protegido' },
+  pedidos: { body: '#o-body', load: () => loadOrders(), title: 'Pedidos protegidos' },
+  produtos: { body: '#pr-body', load: async () => { await loadProducts(); const f = pNext; pNext = null; f?.(); }, title: 'Produtos protegidos' },
   relatorio: { body: '#rep-body', load: () => loadReport(), title: 'Relatório protegido' } };
 function lockResumo(server = true) {
   const was = rUnlocked;
   rUnlocked = false; clearTimeout(rIdle);
-  $('#r-body').hidden = true; $('#rep-body').hidden = true; $('#r-lock').hidden = false;
+  Object.values(PIN_VIEWS).forEach((c) => ($(c.body).hidden = true)); $('#r-lock').hidden = false;
   // apaga os números da tela para não ficarem no HTML
-  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal', '#report'].forEach((s) => ($(s).innerHTML = ''));
+  ['#kpis', '#pay-list', '#top', '#sellers', '#chart', '#goal', '#report', '#orders', '#p-table', '#p-inv'].forEach((s) => ($(s).innerHTML = ''));
   if (was && server) rpc('resumo_pin_lock').catch(() => {});
 }
 // o banco travou (PIN venceu): pede o PIN de novo
@@ -173,8 +178,8 @@ async function openPin(view) {
   lockResumo(false);
   const f = $('#pin-form'); f.reset();
   const st = await rpc('resumo_pin_status');
-  // Relatório sem PIN criado: abre direto (o PIN é criado no Resumo ou em Ajustes)
-  if (st === 'sem_pin' && view === 'relatorio') { $('#r-lock').hidden = true; $(cfg.body).hidden = false; return cfg.load(); }
+  // Pedidos e Relatório sem PIN criado: abrem direto (o PIN é criado no Resumo ou em Ajustes)
+  if (st === 'sem_pin' && view !== 'resumo') { $('#r-lock').hidden = true; $(cfg.body).hidden = false; return cfg.load(); }
   pinMode = st === 'sem_pin' ? (auth.isOwner ? 'create' : 'none') : 'check';
   f.pin2.hidden = pinMode !== 'create'; f.pin2.required = pinMode === 'create';
   f.pin.hidden = pinMode === 'none'; $('#pin-go').hidden = pinMode === 'none';
@@ -183,6 +188,8 @@ async function openPin(view) {
   $('#pin-go').textContent = pinMode === 'create' ? 'Criar PIN e abrir' : 'Abrir';
   $('#pin-msg').textContent = pinMode === 'create' ? 'Crie um PIN de 4 a 8 números para proteger o faturamento. Só quem souber o PIN vê esta aba.'
     : pinMode === 'none' ? 'O dono ainda não criou o PIN do Resumo. Peça para ele entrar no painel e criar.'
+    : view === 'pedidos' ? 'Digite o PIN para ver os pedidos e os valores das vendas.'
+    : view === 'produtos' ? 'Digite o PIN para ver as peças, os custos e o estoque.'
     : 'Digite o PIN para ver o faturamento.';
   if (pinMode !== 'none') setTimeout(() => f.pin.focus(), 60);
 }
@@ -291,9 +298,9 @@ document.addEventListener('click', (e) => {
   const k = q.dataset.quick;
   if (k === 'vender') go('vender');
   else if (k === 'compra') go('compras');
-  else if (k === 'peca') { go('produtos'); setTimeout(() => openForm(null), 50); }
+  else if (k === 'peca') { pNext = () => openForm(null); go('produtos'); }
   else if (k === 'despesa') { go('despesas'); setTimeout(() => $('#exp-form [name=amount]').focus(), 80); }
-  else if (k === 'pendentes') { go('pedidos'); $('#o-status').value = 'pendente'; loadOrders(); }
+  else if (k === 'pendentes') { $('#o-status').value = 'pendente'; go('pedidos'); }
   else if (k === 'ajustes' || k === 'produtos') go(k);
 });
 
