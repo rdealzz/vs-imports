@@ -610,7 +610,6 @@ body.shop { background: #000000; }
 .cats-grid a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .88) 0%, rgba(0, 0, 0, .25) 42%, transparent 62%); pointer-events: none; }
 .cg-name { position: absolute; left: 12px; right: 12px; bottom: 11px; z-index: 1; display: grid; gap: 1px; }
 .cg-name b { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.cg-name small { font-size: 11.5px; color: #E8CFA3; font-weight: 600; }
 .cg-all .cg-ph { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(214, 180, 126, .2), transparent 70%), #0B0B0B; }
 .cg-all .cg-ph img { width: 46%; height: auto; object-fit: contain; }
 .cg-sk .cg-ph { border-radius: 14px; background: linear-gradient(90deg, #1B1B1B 0%, #262626 50%, #1B1B1B 100%); background-size: 200% 100%; animation: skel 1.2s linear infinite; }
@@ -689,7 +688,7 @@ body.shop { background: #000000; }
   .perks-row b { font-size: 11.5px; letter-spacing: .02em; } .perks-row small { font-size: 12px; }
   .cats-grid { --n: 3; --g: 8px; }
   .cg-ph { aspect-ratio: 1 / 1; }
-  .cg-name { left: 8px; right: 8px; bottom: 8px; } .cg-name b { font-size: 11.5px; letter-spacing: .04em; } .cg-name small { font-size: 10.5px; }
+  .cg-name { left: 8px; right: 8px; bottom: 8px; } .cg-name b { font-size: 11.5px; letter-spacing: .04em; }
   .bl-cats { grid-template-columns: 1fr 1fr; gap: 0 16px; } .bl-cats b { font-size: 12px; letter-spacing: .08em; }
   .bl-copy { text-align: center; } .bl-copy p { margin-left: auto; margin-right: auto; }
   .ig-card { flex-wrap: wrap; } .ig-txt { flex-basis: calc(100% - 80px); } .ig-card .ig-follow { width: 100%; justify-content: center; }

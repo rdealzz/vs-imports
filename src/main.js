@@ -112,8 +112,8 @@ function renderCats(list) {
     const p = list.find((x) => x.cat === c.id && x.photos?.length && x.available) || list.find((x) => x.cat === c.id && x.photos?.length) || list.find((x) => x.cat === c.id);
     return p ? (p.thumbs?.[0] || p.photos?.[0] || img(p.id, 'card-sm')) : '/brand/vs-icon.svg';
   };
-  $('#cats').innerHTML = cats.map((c) => `<li><a href="${catUrl(c.id)}"><span class="cg-ph"><img src="${pic(c)}" alt="" loading="lazy" width="480" height="600"></span><span class="cg-name"><b>${c.name}</b><small>${count(c)} ${count(c) === 1 ? 'peça' : 'peças'}</small></span></a></li>`).join('')
-    + `<li class="cg-all"><a href="produtos.html"><span class="cg-ph"><img src="/brand/vs-icon.svg" alt="" width="80" height="80"></span><span class="cg-name"><b>Ver tudo</b><small>${list.length} peças</small></span></a></li>`;
+  $('#cats').innerHTML = cats.map((c) => `<li><a href="${catUrl(c.id)}"><span class="cg-ph"><img src="${pic(c)}" alt="" loading="lazy" width="480" height="600"></span><span class="cg-name"><b>${c.name}</b></span></a></li>`).join('')
+    + `<li class="cg-all"><a href="produtos.html"><span class="cg-ph"><img src="/brand/vs-icon.svg" alt="" width="80" height="80"></span><span class="cg-name"><b>Ver tudo</b></span></a></li>`;
   $('#bl-cats').innerHTML = cats.map((c) => `<li><a href="${catUrl(c.id)}"><b>${c.name}</b><span>${count(c)}</span></a></li>`).join('');
 }
 
