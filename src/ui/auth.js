@@ -122,6 +122,17 @@ export function openAuth(m = 'entrar', { reason, then } = {}) {
 }
 const closeAuth = () => { document.getElementById('auth').hidden = true; document.dispatchEvent(new CustomEvent('vs-cover', { detail: false })); };
 
+// reenviar o e-mail de confirmação do cadastro
+let resendTo = '';
+const RESEND_BTN = '<button class="link" type="button" data-resend>Reenviar o e-mail de confirmação</button>';
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('#auth-msg [data-resend]'); if (!b || !resendTo) return;
+  b.disabled = true;
+  const { error } = await supabase.auth.resend({ type: 'signup', email: resendTo, options: { emailRedirectTo: location.origin + location.pathname } });
+  document.getElementById('auth-msg').innerHTML = error ? esc(friendly(error))
+    : `Reenviamos para <b>${esc(resendTo)}</b>. Veja a caixa de entrada e o spam. Se não chegar em alguns minutos, confira se o e-mail está certo.`;
+});
+
 async function submit(e) {
   e.preventDefault();
   const f = e.target, msg = document.getElementById('auth-msg'), go = document.getElementById('auth-go');
@@ -138,6 +149,8 @@ async function submit(e) {
   try {
     if (mode === 'entrar') {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
+      // conta criada mas e-mail ainda não confirmado: oferece reenviar o link
+      if (error && /Email not confirmed/i.test(error.message)) { resendTo = email; msg.innerHTML = `Falta confirmar seu e-mail. Abra o link que enviamos para <b>${esc(email)}</b> (veja também o spam ou lixo eletrônico). ${RESEND_BTN}`; return; }
       if (error) throw error;
       closeAuth(); after?.();
     } else if (mode === 'criar') {
@@ -154,7 +167,11 @@ async function submit(e) {
       if (data.session) {
         if (f.optin.checked) await supabase.from('profiles').update({ marketing_opt_in: true }).eq('id', data.user.id);
         closeAuth(); after?.();
-      } else msg.innerHTML = 'Conta criada! Enviamos um link para <b>' + esc(email) + '</b>. Confirme e depois entre aqui.';
+      } else {
+        // Por segurança o Supabase responde igual quando o e-mail já tem conta, mas aí não manda e-mail.
+        resendTo = email;
+        msg.innerHTML = `Enviamos um link de confirmação para <b>${esc(email)}</b>. Pode levar alguns minutos: veja também o spam ou lixo eletrônico.<br>Se você <b>já tem conta</b> com esse e-mail, o link não é enviado: é só entrar com sua senha ou usar “Esqueci minha senha”. ${RESEND_BTN}`;
+      }
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?nova-senha=1' });
       if (error) throw error;

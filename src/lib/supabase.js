@@ -29,6 +29,7 @@ const MSG = {
   quantidade_invalida: 'Quantidade inválida.',
   'Database error saving new user': 'Não foi possível criar a conta: esse e-mail ou WhatsApp já está cadastrado.',
   'rate limit': 'Muitas tentativas. Aguarde alguns minutos.',
+  'security purposes': 'Aguarde um minuto antes de pedir outro e-mail.',
   cep_invalido: 'CEP inválido: confira os 8 números.',
   cpf_invalido: 'CPF inválido: confira os números.',
   frete_expirado: 'O frete expirou ou mudou. Escolha a forma de envio de novo.',
