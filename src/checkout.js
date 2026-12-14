@@ -27,8 +27,10 @@ const find = (id) => catalog.find((p) => p.id === id);
 const delivery = () => document.querySelector('[name=delivery]:checked').value;
 const pay = () => document.querySelector('[name=pay]:checked').value;
 const r2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
-// desconto do Pix: sobre as peças já com o cupom (o frete não entra); igual ao banco (place_order)
-const pixOff = (sub, disc) => r2((sub - disc) * pixPct / 100);
+// desconto do Pix: sobre as peças já com o cupom (o frete não entra); igual ao banco (place_order).
+// O Asaas não aceita Pix abaixo de R$ 5: o desconto para onde o total chega a R$ 5 (gatilho orders_pix_minimo).
+const PIX_MIN = 5;
+const pixOff = (sub, disc, ship = 0) => Math.min(r2((sub - disc) * pixPct / 100), Math.max(0, r2(sub - disc + ship - PIX_MIN)));
 // valor do Pix de um pedido já criado: o total guarda o preço do cartão
 const pixTotal = (o) => r2(+o.total - (o.pix_paid ? 0 : +o.pix_discount || 0));
 const pctTxt = (v) => String(+v).replace('.', ',') + '%';
@@ -103,7 +105,7 @@ function renderSummary() {
   }).join('') : `<li class="empty">Sua sacola está vazia. <a href="produtos.html">Ver o catálogo</a></li>`;
   const sub = list.reduce((s, i) => s + find(i.id).finalPrice * i.qty, 0);
   const disc = coupon ? r2(sub * coupon.percent / 100) : 0;
-  const isPix = pay() === 'Pix', pix = isPix && list.length ? pixOff(sub, disc) : 0;
+  const isPix = pay() === 'Pix';
   // frete oficial vem do banco pelo CEP do endereço escolhido
   const a = delivery() === 'entrega' ? addresses.find((x) => x.id === addrId) : null;
   const key = a ? `${a.cep}|${sub}|${list.map((i) => `${i.id}:${i.qty}`).join(',')}` : '';
@@ -123,6 +125,7 @@ function renderSummary() {
     });
   }
   const shipVal = a && ship ? +ship.price : 0;
+  const pix = isPix && list.length ? pixOff(sub, disc, shipVal) : 0;
   const shipTxt = delivery() !== 'entrega' ? 'grátis' : !a ? 'informe o endereço' : !ship ? 'calculando…' : ship.err ? 'a combinar' : ship.free || !shipVal ? '<b class="free">grátis</b>' : brl(shipVal);
   freeBarHTML(list.length ? sub : 0).then((h) => { $('#free').innerHTML = delivery() === 'entrega' ? h : ''; });
   $('#tot').innerHTML = `<div><dt>Subtotal</dt><dd>${brl(sub)}</dd></div>
@@ -130,7 +133,7 @@ function renderSummary() {
     ${pix ? `<div class="gold"><dt>Pagando no Pix (−${pctTxt(pixPct)})</dt><dd>−${brl(pix)}</dd></div>` : ''}
     <div><dt>${delivery() === 'entrega' ? `Frete${a && ship?.days ? ` <small>· ${esc(ship.days)}</small>` : ''}` : 'Retirada na loja'}</dt><dd>${shipTxt}</dd></div>
     <div class="t"><dt>Total${isPix && pix ? ' no Pix' : ''}</dt><dd>${brl(r2(sub - disc - pix + shipVal))}</dd></div>
-    ${!isPix && pixPct > 0 && list.length ? `<div class="hint"><dt>No Pix sai ${brl(r2(sub - disc - pixOff(sub, disc) + shipVal))} (${pctTxt(pixPct)} OFF)</dt><dd></dd></div>` : ''}`;
+    ${!isPix && pixPct > 0 && list.length ? `<div class="hint"><dt>No Pix sai ${brl(r2(sub - disc - pixOff(sub, disc, shipVal) + shipVal))} (${pctTxt(pixPct)} OFF)</dt><dd></dd></div>` : ''}`;
   renderCoupon(list.length > 0);
   curTotal = r2(sub - disc + shipVal);
   setParcelas($('#card-slot'), curTotal, refresh);
@@ -341,6 +344,7 @@ function readCard(root, temEndereco) {
 const PAY_ERR = {
   cpf_invalido: 'Confira o CPF.', parcela_minima: 'Escolha menos parcelas (o mínimo é R$ 5 por parcela).', cartao_incompleto: 'Confira os dados do cartão.', endereco_titular: 'Informe o CEP e o número do endereço do titular do cartão.',
   pedido_expirado: 'A reserva deste pedido acabou. Fale com a gente no WhatsApp.', pedido_nao_pendente: 'Este pedido já foi pago ou encerrado.', entre_na_conta: 'Entre na sua conta para pagar.',
+  valor_minimo: 'O pagamento online começa em R$ 5. Para valores menores, fale com a gente no WhatsApp.',
 };
 async function callPay(body) {
   const { data, error } = await supabase.functions.invoke('pagamento-criar', { body });

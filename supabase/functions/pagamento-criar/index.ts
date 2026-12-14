@@ -121,6 +121,8 @@ Deno.serve(async (req) => {
 
     const cartao = body.metodo === 'cartao';
     const billingType = cartao ? 'CREDIT_CARD' : 'PIX';
+    // o Asaas não aceita cobrança abaixo de R$ 5 (o gatilho orders_pix_minimo já limita o desconto do Pix a esse piso)
+    if (devido(o, billingType) < 5) return json({ error: 'valor_minimo' }, 400);
     const antiga = o.asaas_payment_id ? await asaas(`/payments/${encodeURIComponent(o.asaas_payment_id)}`) : null;
     if (antiga?.ok && PAGO.includes(antiga.data.status)) return json({ ok: true, status: antiga.data.status, pago: true });
 

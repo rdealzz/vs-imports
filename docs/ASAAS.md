@@ -9,6 +9,7 @@ O cliente paga **sem sair do site**, no nosso layout:
   O pagamento é aprovado na hora. No parcelado com juros, o pedido guarda nas observações quanto o cliente pagou no total.
   Para mudar sem mexer no código, salve nos Secrets: `ASAAS_MAX_PARCELAS` (até 12), `ASAAS_SEM_JUROS` e `ASAAS_JUROS_MES` (% ao mês). Recusado: o pedido continua reservado e
   ele tenta outro cartão ou o Pix na mesma tela.
+- **Valor mínimo:** o Asaas não aceita cobrança abaixo de R$ 5. O desconto do Pix para no ponto em que o total chega a R$ 5 (gatilho `orders_pix_minimo`).
 - **Pagar na retirada** continua igual (WhatsApp). Sem a chave do Asaas salva, o site volta ao modo antigo (reserva + WhatsApp).
 
 ## Como funciona por dentro
@@ -17,6 +18,7 @@ O cliente paga **sem sair do site**, no nosso layout:
 | --- | --- |
 | `supabase/functions/pagamento-criar` | Cria o cliente no Asaas (CPF obrigatório) e a cobrança com o **valor do banco** (nunca o do navegador). Pix: devolve o QR Code (reaproveita o Pix aberto do mesmo pedido). Cartão: cobra na hora; aprovado ⇒ pedido **pago**. Os dados do cartão só passam a caminho do Asaas: não são gravados nem vão para o log. |
 | `supabase/functions/pagamento-webhook` | Recebe os avisos do Asaas, confere o token, consulta a cobrança no Asaas e marca o pedido como **pago** (valor certo + pedido pendente). Pago depois de expirar, em duplicidade ou com valor diferente vira um aviso nas observações do pedido. |
+| Conferência a cada 5 min (`vs-conferir-asaas`) | O banco chama a `pagamento-webhook` com uma senha do Vault e ela consulta no Asaas cada pedido do site pendente com cobrança. Se o aviso do Asaas falhar (token errado, fila pausada) e o cliente fechar a página, o pedido vira **pago** do mesmo jeito, em até 5 min. No log aparece "conferência: N pedido(s) pago(s) sem aviso": sinal de que o webhook precisa de atenção. |
 | `supabase/migrations/20261204000100_asaas.sql` | Colunas `asaas_*` em `orders` e `asaas_customer_id` em `profiles`. |
 | `src/checkout.js` | Cartão, parcelas, Pix na tela, espera pelo pagamento e a tela do pedido em `checkout.html?pedido=<id>` ("Pagar agora" em Meus pedidos). |
 | Painel → Pedidos | Mostra a situação no Asaas de cada pedido. |

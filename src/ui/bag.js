@@ -60,7 +60,7 @@ function render() {
     </div></li>`;
   }).join('') : doneHTML || '<li class="bag-empty">Sua sacola está vazia.</li>';
   const sub = bag.subtotal();
-  const pix = Math.round(sub * pixPct) / 100;
+  const pix = Math.min(Math.round(sub * pixPct) / 100, Math.max(0, Math.round((sub - 5) * 100) / 100)); // Pix mínimo R$ 5 (Asaas)
   el.querySelector('#bag-total').textContent = brl(sub);
   el.querySelector('#bag-sub').innerHTML = !items.length ? '' : `<span>Subtotal ${brl(sub)}</span>`
     + (pix > 0 ? `<span class="gold">No Pix: ${brl(sub - pix)} (${String(pixPct).replace('.', ',')}% OFF)</span>` : '')
