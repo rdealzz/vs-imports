@@ -27,6 +27,13 @@
 .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .period-label { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
 .period-label.strong { margin: 0; color: var(--ink); font-weight: 600; }
+/* Resumo: escolher o dia (setas e calendário) */
+.r-dayrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.r-dayrow .period-label { margin: 0; }
+.r-daynav { display: inline-flex; align-items: center; gap: 6px; }
+.r-daynav .round { width: 36px; height: 36px; font-size: 20px; line-height: 1; }
+.r-daynav .round:disabled { opacity: .35; cursor: default; }
+.r-daynav input { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
 .panel { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 1px 0 rgba(0, 0, 0, .04); margin-bottom: 14px; }
 .panel h2, .report h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: .02em; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

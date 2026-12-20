@@ -203,11 +203,44 @@ $('#pin-form').addEventListener('submit', async (e) => {
   finally { btn.disabled = false; }
 });
 $('#r-lockbtn').addEventListener('click', () => { lockResumo(); openPin('resumo'); });
-let rPeriod = 'hoje';
-$('#r-period').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; rPeriod = b.dataset.p; $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadResumo().catch((e) => finErr(e, 'resumo')); });
+// período do Resumo: hoje, ontem, um dia qualquer (setas e calendário) ou o mês comercial
+let rPeriod = 'hoje', rDay = iso(new Date());
+const addDays = (t, n) => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
+const isDay = (k) => ['hoje', 'ontem', 'dia'].includes(k);
+const dayRange = (t) => {
+  const hoje = iso(new Date()), sem = new Date(t + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' });
+  const nome = t === hoje ? 'Hoje' : t === addDays(hoje, -1) ? 'Ontem' : sem[0].toUpperCase() + sem.slice(1);
+  return { from: t, to: t, label: `${nome}, ${br(t)}` };
+};
+function syncDayNav() {
+  const hoje = iso(new Date()), inp = $('#r-date');
+  inp.max = hoje; inp.value = isDay(rPeriod) ? rDay : '';
+  $$('.r-daynav [data-dn="1"]').forEach((b) => (b.disabled = isDay(rPeriod) && rDay >= hoje));
+  $$('#r-period button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.p === rPeriod)));
+}
+// escolhe um dia: hoje e ontem acendem o botão deles; outro dia fica só no calendário
+function setDay(t) {
+  const hoje = iso(new Date());
+  if (!t || t > hoje) t = hoje;
+  rDay = t; rPeriod = t === hoje ? 'hoje' : t === addDays(hoje, -1) ? 'ontem' : 'dia';
+  syncDayNav(); loadResumo().catch((e) => finErr(e, 'resumo'));
+}
+$('#r-period').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const k = b.dataset.p, hoje = iso(new Date());
+  if (k === 'hoje') return setDay(hoje);
+  if (k === 'ontem') return setDay(addDays(hoje, -1));
+  rPeriod = k; syncDayNav(); loadResumo().catch((e) => finErr(e, 'resumo'));
+});
+$('.r-daynav').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dn]'); if (!b || b.disabled) return;
+  setDay(addDays(isDay(rPeriod) ? rDay : iso(new Date()), +b.dataset.dn));
+});
+$('#r-date').addEventListener('change', (e) => { if (e.target.value) setDay(e.target.value); });
 async function periodRange(kind, offset = 0) {
-  if (kind === 'hoje') { const t = iso(new Date()); return { from: t, to: t, label: 'Hoje, ' + br(t) }; }
-  if (kind === 'ontem') { const d = new Date(); d.setDate(d.getDate() - 1); const t = iso(d); return { from: t, to: t, label: br(t) }; }
+  if (kind === 'hoje') return dayRange(iso(new Date()));
+  if (kind === 'ontem') return dayRange(addDays(iso(new Date()), -1));
+  if (kind === 'dia') return dayRange(rDay);
   const [p] = await rpc('commercial_period', { p_offset: kind === 'anterior' ? -1 + offset : offset });
   return { from: p.period_start, to: p.period_end, label: `${br(p.period_start)} a ${br(p.period_end)}` };
 }
@@ -220,21 +253,21 @@ const delta = (now, before) => {
 };
 async function loadResumo() {
   const r = await periodRange(rPeriod);
-  $('#r-label').textContent = r.label;
+  $('#r-label').textContent = r.label; syncDayNav();
   const kpi = (label, value, sub = '', cls = '') => `<div class="kpi ${cls}"><span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const pays = await rpc('sales_by_payment', { p_from: r.from, p_to: r.to });
   const payTotal = pays.reduce((t, x) => t + +x.total, 0);
   $('#pay-list').innerHTML = pays.length ? pays.map((x) => `<li><span>${PAYN[x.payment] || x.payment}</span><small>${x.orders} venda${x.orders > 1 ? 's' : ''}</small><b>${brl(+x.total)}</b><i style="width:${(+x.total / payTotal) * 100}%"></i></li>`).join('') + `<li class="tot"><span>Total</span><small></small><b>${brl(payTotal)}</b></li>`
     : '<li class="muted">Nenhuma venda ainda. Registre a primeira em <a href="#vender" data-quick="vender">Vender</a>.</li>';
   if (auth.isOwner) {
-    const prevKind = rPeriod === 'hoje' ? 'ontem' : rPeriod === 'mes' ? 'anterior' : 'anterior';
-    const prev = await periodRange(prevKind, rPeriod === 'anterior' ? -1 : 0);
+    // compara com o dia anterior (dias) ou com o mês anterior (meses)
+    const prev = isDay(rPeriod) ? dayRange(addDays(r.from, -1)) : await periodRange('anterior', rPeriod === 'anterior' ? -1 : 0);
     const [[s], [ps], daily, top, sellers, { data: cfg }] = await Promise.all([
       rpc('finance_summary', { p_from: r.from, p_to: r.to }), rpc('finance_summary', { p_from: prev.from, p_to: prev.to }),
       rpc('finance_daily', { p_from: r.from, p_to: r.to }), rpc('top_products', { p_from: r.from, p_to: r.to, p_limit: 6 }),
       rpc('sales_by_seller', { p_from: r.from, p_to: r.to }), supabase.from('store_settings').select('monthly_goal').maybeSingle(),
     ]);
-    const vs = rPeriod === 'hoje' ? 'vs. ontem' : 'vs. mês anterior';
+    const vs = rPeriod === 'hoje' ? 'vs. ontem' : isDay(rPeriod) ? 'vs. dia anterior' : 'vs. mês anterior';
     $('#kpis').innerHTML = kpi('Faturamento', brl(+s.revenue), `${s.orders} vendas · ${s.items_sold} peças ${delta(+s.revenue, +ps.revenue)} <span class="vs">${vs}</span>`, 'gold')
       + kpi('Lucro líquido', brl(+s.net_profit), `vendas − custo − despesas − taxas ${delta(+s.net_profit, +ps.net_profit)}`, +s.net_profit < 0 ? 'neg' : 'pos')
       + kpi('Lucro bruto', brl(+s.gross_profit), `margem de ${(+s.gross_margin).toLocaleString('pt-BR')}%`)

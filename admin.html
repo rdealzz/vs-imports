@@ -71,11 +71,19 @@
         <button class="pill sm" type="button" id="r-lockbtn" title="Bloquear o Resumo">🔒 Bloquear</button>
         <div class="seg" id="r-period" role="group" aria-label="Período">
           <button data-p="hoje" aria-pressed="true">Hoje</button>
+          <button data-p="ontem" aria-pressed="false">Ontem</button>
           <button data-p="mes" aria-pressed="false">Mês comercial</button>
           <button data-p="anterior" aria-pressed="false">Mês anterior</button>
         </div>
       </header>
-      <p class="period-label" id="r-label"></p>
+      <div class="r-dayrow">
+        <div class="r-daynav" role="group" aria-label="Ver outro dia">
+          <button class="round" type="button" data-dn="-1" aria-label="Dia anterior">‹</button>
+          <input type="date" id="r-date" aria-label="Escolher o dia">
+          <button class="round" type="button" data-dn="1" aria-label="Próximo dia">›</button>
+        </div>
+        <p class="period-label" id="r-label"></p>
+      </div>
       <div class="quick" id="quick">
         <button type="button" data-quick="vender"><b>＋</b>Nova venda</button>
         <button type="button" data-quick="compra" data-owner><b>↓</b>Entrada de mercadoria</button>
