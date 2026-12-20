@@ -234,7 +234,9 @@
             <label class="fld">Telefone<input id="pdv-phone" type="tel" inputmode="tel" placeholder="Opcional" maxlength="30"></label>
           </div>
           <div class="row2">
-            <label class="fld">Desconto %<input id="pdv-disc" type="number" inputmode="decimal" min="0" max="100" step="1" value="0"></label>
+            <div class="fld"><label for="pdv-disc" id="pdv-disc-lbl">Desconto em %</label>
+              <div class="disc-in"><input id="pdv-disc" type="number" inputmode="decimal" min="0" max="100" step="1" value="0">
+                <div class="seg disc-mode" id="pdv-disc-mode" role="group" aria-label="Tipo de desconto"><button type="button" data-v="pct" aria-pressed="true">%</button><button type="button" data-v="brl" aria-pressed="false">R$</button></div></div></div>
             <label class="fld">Cupom<input id="pdv-cupom" placeholder="Ex.: PRIMEIRACOMPRA" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
           </div>
           <div class="row2">

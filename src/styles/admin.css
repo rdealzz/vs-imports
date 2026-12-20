@@ -95,6 +95,11 @@ textarea { resize: vertical; }
 .cart-row { display: grid; grid-template-columns: 1fr auto 86px; gap: 8px; align-items: center; font-size: 14px; padding-top: 6px; }
 .cart-row > span:last-child { text-align: right; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+/* desconto: campo + escolha entre % e R$ */
+.disc-in { display: flex; gap: 6px; align-items: stretch; }
+.disc-in input { flex: 1; width: 100%; }
+.disc-mode { flex: none; align-items: center; }
+.disc-mode button { padding: 8px 11px; font-size: 14px; }
 .totals { margin: 14px 0 10px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
 .totals div { display: flex; justify-content: space-between; }
 .totals .g { border-top: 1px solid var(--line); padding-top: 8px; font-size: 22px; font-family: var(--serif); }

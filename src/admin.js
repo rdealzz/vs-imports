@@ -382,7 +382,7 @@ function vStock(p, color, size) {
 // cupons ativos (a equipe pode ler): só para mostrar o desconto; quem confere o uso por cliente é o banco
 let pdvCoupons = [];
 async function loadPdvCoupons() { const { data } = await supabase.from('coupons').select('code, percent').eq('active', true); pdvCoupons = data || []; renderCart(); }
-async function loadPdv() { loadPdvCoupons(); renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); $('#pdv-disc').max = auth.isOwner ? 100 : 10; }
+async function loadPdv() { loadPdvCoupons(); renderPdvGrid(); renderCart(); setTimeout(() => $('#scan-code').focus(), 100); if (discMode === 'pct') $('#pdv-disc').max = auth.isOwner ? 100 : 10; }
 function renderPdvGrid() {
   const q = $('#pdv-q').value.trim().toLowerCase();
   const list = catalog.filter((p) => p.active && (!q || p.name.toLowerCase().includes(q) || p.id.includes(q)));
@@ -498,16 +498,23 @@ function renderCart() {
       <span class="qty"><button type="button" data-cq="${k}" data-d="-1">−</button><b>${i.qty}</b><button type="button" data-cq="${k}" data-d="1">+</button></span>
       <span>${brl(i.price * i.qty)}</span></div>`).join('')}</li>`).join('') : '<li class="muted">Toque numa peça para escolher cor e tamanho.</li>';
   const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const pct = Math.max(0, Math.min(+$('#pdv-disc').value || 0, auth.isOwner ? 100 : 10));
+  const maxPct = auth.isOwner ? 100 : 10, raw = Math.max(0, +$('#pdv-disc').value || 0);
+  // desconto em % ou em reais (R$): o vendedor fica limitado a 10% do subtotal; o dono, ao subtotal
+  const maxVal = Math.round(sub * maxPct) / 100;
+  const pct = discMode === 'pct' ? Math.min(raw, maxPct) : 0;
+  const discVal = discMode === 'brl' ? Math.min(Math.round(raw * 100) / 100, maxVal) : 0;
+  discValue = discVal;
   const code = $('#pdv-cupom').value.trim().toUpperCase();
   const cp = code ? pdvCoupons.find((c) => c.code === code) : null;
-  const manual = Math.round(sub * pct) / 100, byCoupon = cp ? Math.round(sub * +cp.percent) / 100 : 0;
+  const manual = discMode === 'brl' ? discVal : Math.round(sub * pct) / 100, byCoupon = cp ? Math.round(sub * +cp.percent) / 100 : 0;
+  const manualLbl = discMode === 'brl' ? `Desconto${sub ? ` (${(manual / sub * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)` : ''}` : `Desconto ${pct}%`;
+  const capNote = discMode === 'brl' && cart.length && raw > maxVal ? `<p class="neg small">O desconto máximo ${auth.isOwner ? 'é o valor da venda' : 'do vendedor é 10%'}: ${brl(maxVal)}.</p>` : '';
   // cupom e desconto do vendedor não somam: vale o maior (igual ao banco)
   const useCoupon = cp && byCoupon >= manual, disc = useCoupon ? byCoupon : manual;
   const cpNote = !code ? '' : !cp ? '<p class="neg small">Cupom não encontrado ou inativo.</p>'
     : !$('#pdv-phone').value.trim() ? '<p class="neg small">Para usar o cupom, preencha o telefone (WhatsApp) do cliente: ele vale só para quem nunca comprou na loja.</p>'
-    : !useCoupon ? `<p class="muted small">O desconto de ${pct}% é maior que o do cupom (${+cp.percent}%): vale só o maior.</p>` : '';
-  $('#pdv-totals').innerHTML = `<div><span>Subtotal</span><b>${brl(sub)}</b></div>${disc ? `<div><span>${useCoupon ? `Cupom ${esc(cp.code)} ${+cp.percent}%` : `Desconto ${pct}%`}</span><b>− ${brl(disc)}</b></div>` : ''}<div class="g"><span>Total</span><b>${brl(sub - disc)}</b></div>${cpNote}`;
+    : !useCoupon ? `<p class="muted small">O desconto de ${discMode === 'brl' ? brl(manual) : pct + '%'} é maior que o do cupom (${+cp.percent}%): vale só o maior.</p>` : '';
+  $('#pdv-totals').innerHTML = `<div><span>Subtotal</span><b>${brl(sub)}</b></div>${disc ? `<div><span>${useCoupon ? `Cupom ${esc(cp.code)} ${+cp.percent}%` : manualLbl}</span><b>− ${brl(disc)}</b></div>` : ''}<div class="g"><span>Total</span><b>${brl(sub - disc)}</b></div>${capNote}${cpNote}`;
   $('#pdv-go').disabled = !cart.length;
   saleTotal = sub - disc;
   updateSaleButton();
@@ -645,6 +652,16 @@ $('#cash-quick').addEventListener('click', (e) => { const b = e.target.closest('
 $('#sold-new').addEventListener('click', () => { $('#sold').hidden = true; $('#scan-code')?.focus(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sold').hidden) $('#sold').hidden = true; });
 $('#pdv-disc').addEventListener('input', renderCart);
+// desconto em % ou em R$
+let discMode = 'pct', discValue = 0;
+function setDiscMode(m) {
+  discMode = m; const inp = $('#pdv-disc');
+  $$('#pdv-disc-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === m)));
+  $('#pdv-disc-lbl').textContent = m === 'brl' ? 'Desconto em R$' : 'Desconto em %';
+  inp.step = m === 'brl' ? '0.01' : '1'; inp.max = m === 'brl' ? '' : (auth.isOwner ? 100 : 10);
+  inp.value = 0; renderCart();
+}
+$('#pdv-disc-mode').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== discMode) { setDiscMode(b.dataset.v); $('#pdv-disc').select(); } });
 $('#pdv-cupom').addEventListener('input', renderCart);
 $('#pdv-phone').addEventListener('input', () => { if ($('#pdv-cupom').value.trim()) renderCart(); });
 $('#cart').addEventListener('click', (e) => {
@@ -667,7 +684,8 @@ $('#pdv-go').addEventListener('click', async () => {
       items: cart.map((i) => ({ id: i.id, qty: i.qty, color: i.color, size: i.size })),
       p_payment: pay, p_channel: segVal('pdv-channel'), p_payments: spParts,
       p_customer_name: $('#pdv-name').value.trim() || null, p_customer_phone: $('#pdv-phone').value.trim() || null,
-      p_discount_percent: +$('#pdv-disc').value || 0, p_delivery: $('#pdv-del').value,
+      p_discount_percent: discMode === 'pct' ? +$('#pdv-disc').value || 0 : 0, p_discount_value: discMode === 'brl' && discValue > 0 ? discValue : null,
+      p_delivery: $('#pdv-del').value,
       p_coupon: $('#pdv-cupom').value.trim() || null,
       p_installments: pay === 'credito' ? +segVal('pdv-inst') : null,
       p_fee_payer: pay === 'credito' && cardFee().store ? 'loja' : 'cliente',
